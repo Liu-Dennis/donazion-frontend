@@ -18,15 +18,20 @@ const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/addCat`
 const dcDelete = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcDelete`
 
 type CategoryInfo = {
-  cat_name: string
-  cat_itemCount: number
-  cat_totalValue: string
+  cat_name: string;
+  cat_itemCount: number;
+  cat_totalValue: string;
+}
+
+type CategoryWishlists = {
   cat_wishlistCount: number
 }
+
 type DashboardData = {
   grandItems: number;
   grandValue: number;
-  categoryInfo: CategoryInfo[]
+  categoryInfo: CategoryInfo[];
+  categoryWishlists: CategoryWishlists[]
 }
 
 export default function Dashboard() {
@@ -255,10 +260,13 @@ export default function Dashboard() {
             <p>Grand items($): {data.grandItems}</p>
             <p>Grand value($): {data.grandValue}</p>
             <ul>
-              {data.categoryInfo.map((c) => (
-                <p key = {c.cat_name}>
-                  {c.cat_name}: {c.cat_itemCount} different items, total Value of ${c.cat_totalValue}, {c.cat_wishlistCount} different wishlisted items
-                </p>
+              {
+                 data.categoryInfo.map((c, index) => (
+                  <p key = {c.cat_name}>
+                    {c.cat_name}: {c.cat_itemCount - data.categoryWishlists[index].cat_wishlistCount/*This is the laziest possible way to do this but idc*/} different items, 
+                    total Value of ${(c.cat_totalValue)}, 
+                    {data.categoryWishlists[index].cat_wishlistCount} wishlisted items
+                  </p>
               ))}
             </ul>
           </>
