@@ -9,15 +9,19 @@ import Link from 'next/link'
 type Entry = { category: string; name: string; highLimit: number; lowLimit: number }
 
 const blank = { category: "", name: "", highLimit: "", lowLimit: "" }
+
+//const [isDeleteOpen, setDeleteOpen] = useState(false)
+
 const showDashAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcShowDash`
 const uploadItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/uploadCategoryItem`
 const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/addCat`
 const dcDelete = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcDelete`
 
 type CategoryInfo = {
-  cat_name: string;
-  cat_itemCount: number;
+  cat_name: string
+  cat_itemCount: number
   cat_totalValue: string
+  cat_wishlistCount: number
 }
 type DashboardData = {
   grandItems: number;
@@ -213,6 +217,9 @@ export default function Dashboard() {
       if(!res.ok){
         throw new Error('API Error ${res.status}: ${JSON.stringify(body)}')
       }
+
+
+
       return true
   }
 
@@ -245,12 +252,12 @@ export default function Dashboard() {
 
         {data && (
           <>
-            <p>Grand items: {data.grandItems}</p>
-            <p>Grand value: {data.grandValue}</p>
+            <p>Grand items($): {data.grandItems}</p>
+            <p>Grand value($): {data.grandValue}</p>
             <ul>
               {data.categoryInfo.map((c) => (
                 <p key = {c.cat_name}>
-                  {c.cat_name}: {c.cat_itemCount} item types, Total Value of ${c.cat_totalValue}
+                  {c.cat_name}: {c.cat_itemCount} different items, total Value of ${c.cat_totalValue}, {c.cat_wishlistCount} different wishlisted items
                 </p>
               ))}
             </ul>
@@ -259,7 +266,10 @@ export default function Dashboard() {
       </div>
       <div>
         <p>Do Not Delete Unless Sure</p>
-        <button onClick={() => deleteDC()} style={{color:'black', backgroundColor:'red',}}>DELETE</button>
+        <button onClick={() => (true)} style={{color:'black', backgroundColor:'red',}}>DELETE</button>
+        <div id = "Delete Confirmation">
+          
+        </div>
       </div>
     </div>
   );
