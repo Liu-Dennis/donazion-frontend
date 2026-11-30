@@ -179,6 +179,7 @@ export default function Dashboard() {
   return (
     <div>
       <p>Welcome {user?.signInDetails?.loginId}</p>
+      <li><Link href="/dashboard/dc_listinventory">show my inventory</Link></li>
       <Link href="/logout">Sign out</Link>
       <p>Create Category</p>
       <input id= "cat_name" type="text" placeholder="Category name"/>
