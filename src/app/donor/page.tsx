@@ -1,8 +1,5 @@
 "use client"
 
-//import { useAuthenticator } from "@aws-amplify/ui-react"
-//import { redirect, useRouter } from "next/navigation"
-//import { fetchAuthSession } from 'aws-amplify/auth'
 import { useState, useEffect } from "react"
 import React from 'react'
 import { Box, Item, Model } from './box'
@@ -22,7 +19,8 @@ export default function donorDashboard() {
     const [message, setMessage] = useState("")
     const [error, setError] = useState<string | null>(null)
     const [notDonated, setNotDonated] = useState<notDonated[]>([])
-    
+    const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+
     const createBox = () => {
         const donationcenter_id = document.getElementById("donationcenter_id") as HTMLInputElement
         model.boxes.push(new Box(model.incBid(), donationcenter_id.value))
@@ -59,8 +57,13 @@ export default function donorDashboard() {
         return true
     }
 
-        const sendBox = async (box: Box, boxIndex: number) => {
+    const sendBox = async (box: Box, boxIndex: number) => {
         try {
+            // clear anything left over from a previous send
+            setPdfUrl(null)
+            setMessage("")
+            setNotDonated([])
+
             if(!box.item || box.item.length === 0) throw new Error("Add at least one item first")
 
             const res = await fetch(donateAPI, {
@@ -85,13 +88,23 @@ export default function donorDashboard() {
             }
 
             box.item = []
-            setNotDonated(body.not_Donated ?? [])
             setError(null)
-            setMessage(`${body.message}, total value of $${body.total_Value}`)
+
+            if (body.document) {
+                // success: show only the download link
+                setPdfUrl(body.document)
+            } else {
+                // the donation went through but the PDF failed on the server,
+                // so fall back to the text summary
+                setMessage(`${body.message}, total value of $${body.total_Value}`)
+                setNotDonated(body.not_Donated ?? [])
+            }
+
             setRedraw(redraw + 1)
             return true
         } catch (e) {
             setMessage("")
+            setPdfUrl(null)
             setError(e instanceof Error ? e.message : String(e))
             return false
         }
@@ -99,10 +112,10 @@ export default function donorDashboard() {
 
     return (
         <div>
-            
+
             <div>
                 <p>Please enter a valid Donation Center ID</p>
-                <input id = "donationcenter_id" type="string" placeholder="Donation Center ID"></input>
+                <input id = "donationcenter_id" type="string" placeholder="Donation Center Name"></input>
                 <button className="button" onClick= {() => createBox()}>Create Box</button>
                 <br></br>
                 <ul>
@@ -113,7 +126,7 @@ export default function donorDashboard() {
                     <ul>
                         {box.item?.map((item) => (
                     <li key={item.uid}>
-                        Item: {item.item_id} Value: ${item.item_value} &nbsp; 
+                        Item: {item.item_id} Value: ${item.item_value} &nbsp;
                         <button onClick={() => removeItem(box, item.uid)}> Remove? </button>
                     </li>
                     ))}
@@ -126,6 +139,15 @@ export default function donorDashboard() {
             </li>
             ))}
             </ul>
+
+            {pdfUrl && (
+                <p>
+                    <a href={pdfUrl} download="donation-receipt.pdf">
+                        Download your donation receipt (PDF)
+                    </a>
+                </p>
+            )}
+
             <p>{message}</p>
             {error && <p style={{ color: "red" }}>Error: {error}</p>}
             {notDonated.length > 0 && (
