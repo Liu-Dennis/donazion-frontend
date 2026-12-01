@@ -35,13 +35,11 @@ export default function dc_listinventory() {
     const [data, setData] = useState<InventoryInfo[] | null>(null)
     const [error, setError] = useState<string | null>(null)
 
-    let displayCount = 25;
-    const [currentOffset, setCurrentOffset] = useState(0)
+    let displayCount = 1;
+    let [currentOffset, setCurrentOffset] = useState(0)
 
-    
-    useEffect(() =>  {
-        if(authStatus !== "authenticated") return
-        async function listInventoryCall(){
+    const [redraw , setRedraw] = useState(0)
+    async function listInventoryCall(){
           try {
             
             const { tokens } = await fetchAuthSession()
@@ -75,19 +73,35 @@ export default function dc_listinventory() {
             setError(e instanceof Error ? e.message : String(e))
           } 
         }
+
+    
+    useEffect(() =>  {
+        if(authStatus !== "authenticated") return
         listInventoryCall()
       }, [authStatus]);
 
       function increasePagination() {
-        setCurrentOffset(displayCount + currentOffset)
-        useEffect(() => {
-            if(authStatus !== "authenticated") return
-            
-        }, [authStatus])
+        let increment = currentOffset + displayCount
+        console.log(increment)
+        setCurrentOffset(increment)
+        listInventoryCall()
+        setRedraw(redraw + 1)
+      }
+      function decreasePagination() {
+        let increment = currentOffset - displayCount
+        if(currentOffset - displayCount < 0){
+            increment = 0
+        }
+        setCurrentOffset(increment)
+        listInventoryCall()
+        setRedraw(redraw + 1)
       }
       function resetPagination(){
         displayCount = 25
         setCurrentOffset(0)
+        listInventoryCall()
+        setRedraw(redraw + 1)
+        //console.log(displayCount + " " + currentOffset)
       }
 
     return (
@@ -129,7 +143,8 @@ export default function dc_listinventory() {
                 </table>
                 </>
             )}
-            <p><button onClick={increasePagination}>Next Page</button></p>
+            <p><button onClick={decreasePagination}>Prev. Page</button>
+            <button onClick={increasePagination}>Next Page</button></p>
             <li><Link href="/dashboard">Return to Dashboard</Link></li>
         </div>
     )
