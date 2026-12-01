@@ -117,6 +117,7 @@ export default function dc_listinventory() {
                         <tr>
                             <th>Index</th>
                             <th>Name</th>
+                            <th>Category</th>
                             <th>Value</th>
                             <th>Quantity</th>
                         </tr>
@@ -127,6 +128,7 @@ export default function dc_listinventory() {
                             <tr key = {index}>
                                 <td>{index+1}</td>
                                 <td>{item.name}</td>
+                                <td>{item.category}</td>
                                 <td>{item.value}</td>
                                 <td>{item.quantity}</td>
                             </tr>

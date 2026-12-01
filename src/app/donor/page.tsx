@@ -7,10 +7,27 @@ import { useState, useEffect } from "react"
 import React from 'react'
 import { Box, Item, Model } from './box'
 
+type donationCenterInfo = {
+    name: string;
+    streetAddress: string;
+    city: string;
+    state: string
+    zipcode: number;
+    latitude: number;
+    longitude: number;
+}
+
+const listdonocenter = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorListDonationCenter`
+
 export default function donorDashboard() {
     const[model, setBox] = React.useState(new Model())
     const[redraw, setRedraw] = React.useState(0)
 
+    const [dcdata, setData] = useState<donationCenterInfo[] | null>(null)
+    const [dcerror, setError] = useState<string | null>(null)
+
+    const [displayCount, setDisplayCount] = useState(25)
+    const [currentOffset, setCurrentOffset] = useState(0)
 
     const createBox = () => {
         const donationcenter_id = document.getElementById("donationcenter_id") as HTMLInputElement
@@ -52,13 +69,48 @@ export default function donorDashboard() {
         return true
     }
 
+    async function getDonationCenterInfo(){
+        try {
+            const res = await fetch(listdonocenter, {
+                method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify( {offset: currentOffset, displayCount} )
+            })
+
+            const body = await res.json()
+
+            if(res.status == 400){
+                throw new Error(body.error ?? "Invalid Response")
+            }
+
+            if(!res.ok){
+                throw new Error(`API Error ${res.status}: ${JSON.stringify(body)}`)
+            }
+
+            setData(body as donationCenterInfo[])
+        } catch (error) {
+            setError(error instanceof Error ? error.message : String(error))
+        }
+    }
+
+    useEffect(() => {
+        getDonationCenterInfo()
+    }, [currentOffset, displayCount])
+
     return (
         <div>
-            
+            {true && 
             <div>
                 <p>Please enter a valid Donation Center ID</p>
                 <input id = "donationcenter_id" type="string" placeholder="Donation Center ID"></input>
                 <button className="button" onClick= {() => createBox()}>Create Box</button>
+            </div>
+            }
+            
+            <div>
+                
                 <br></br>
                 <ul>
                     {model.boxes.map((box, boxIndex) => (
