@@ -105,7 +105,7 @@ export default function dc_listinventory() {
             {error && <p style = {{color: "red"}}>Error: {error}</p>}
             {(data == null|| data.length == 0 ) && 
                 <div>
-                    <p>The current offset and display count settings mean you are not getting any results, press here to reset them</p>
+                    <p>The current offset and display count settings mean you are not getting any results, press below to reset them</p>
                     <button onClick={resetPagination}>Reset</button>
                 </div>
             }
@@ -117,6 +117,7 @@ export default function dc_listinventory() {
                         <tr>
                             <th>Index</th>
                             <th>Name</th>
+                            <th>Category</th>
                             <th>Value</th>
                             <th>Quantity</th>
                         </tr>
@@ -127,6 +128,7 @@ export default function dc_listinventory() {
                             <tr key = {index}>
                                 <td>{index+1}</td>
                                 <td>{item.name}</td>
+                                <td>{item.category}</td>
                                 <td>{item.value}</td>
                                 <td>{item.quantity}</td>
                             </tr>
