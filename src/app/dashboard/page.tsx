@@ -4,24 +4,34 @@ import { useAuthenticator } from "@aws-amplify/ui-react"
 import { redirect, useRouter } from "next/navigation"
 import { fetchAuthSession } from 'aws-amplify/auth'
 import { useState, useEffect } from "react"
-import Link from 'next/link';
+import Link from 'next/link'
 
 type Entry = { category: string; name: string; highLimit: number; lowLimit: number }
 
 const blank = { category: "", name: "", highLimit: "", lowLimit: "" }
+
+//const [isDeleteOpen, setDeleteOpen] = useState(false)
+
 const showDashAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcShowDash`
 const uploadItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/uploadCategoryItem`
 const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/addCat`
+const dcDelete = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcDelete`
 
 type CategoryInfo = {
   cat_name: string;
   cat_itemCount: number;
-  cat_totalValue: string
+  cat_totalValue: string;
 }
+
+type CategoryWishlists = {
+  cat_wishlistCount: number
+}
+
 type DashboardData = {
   grandItems: number;
   grandValue: number;
-  categoryInfo: CategoryInfo[]
+  categoryInfo: CategoryInfo[];
+  categoryWishlists: CategoryWishlists[]
 }
 
 export default function Dashboard() {
@@ -31,10 +41,8 @@ export default function Dashboard() {
     context.authStatus,
     context.user
   ])
-  // if (authStatus === "unauthenticated") {
-  //   redirect("/login?return=dashboard")
-  // }
-
+  
+  //Establishing variables to inherit data from messages
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,7 +63,7 @@ export default function Dashboard() {
       const cat_name = String(name.value)
       //lazy loading, orgo_id can only be 0
       const orgo_id = 0
-      console.log("this work?")
+      //console.log("this work?")
       const res = await fetch(addCatAPI, {
         method: "POST",
         headers: {
@@ -66,7 +74,7 @@ export default function Dashboard() {
           "cat_name" : cat_name
         })
       })
-      console.log("here?")
+      //console.log("here?")
 
       const body = await res.json()
 
@@ -94,9 +102,9 @@ export default function Dashboard() {
   useEffect(() =>  {
     if(authStatus !== "authenticated") return
 
-    async function callApi(){
+    async function showDashbaordApi(){
       try {
-        //
+        
         const { tokens } = await fetchAuthSession()
         const idToken = tokens?.idToken?.toString()
         const accessToken = tokens?.accessToken?.toString()
@@ -104,9 +112,14 @@ export default function Dashboard() {
         if(!idToken) throw new Error("No ID token in session")        
         
         if (!accessToken) throw new Error("No token in session")
+        
+        //Testing stuff, should probably be deleted for security reasons
+        //TODO
         console.log('ID token:', idToken)
         console.log('Access token:', accessToken)
 
+
+        
         const userId = tokens?.idToken?.payload.sub as string
         console.log("to manually create thing with given user id:", userId)
         //const userId = "aa"
@@ -123,27 +136,28 @@ export default function Dashboard() {
         if(res.status == 400){
           throw new Error(body.error ?? "Invalid Authentication")
         }
-
         if(!res.ok){
           throw new Error('API Error ${res.status}: ${JSON.stringify(body)}')
         }
-        
         setData(body as DashboardData)
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e))
       } 
     }
-    callApi()
+    showDashbaordApi()
   }, [authStatus]);
 
 
-
+  //helper function for addCategoryItem
   // Bind an input to one field of the form
   const field = (key: keyof typeof blank) => ({
     value: form[key],
     onChange: (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }),
   })
 
+
+  //Helper function for addCategoryItem use case
+  //Interprets button input and sends API request
   function add() {
     const highLimit = Number(form.highLimit)
     const lowLimit = Number(form.lowLimit)
@@ -176,6 +190,44 @@ export default function Dashboard() {
     }
   }
 
+  //Helper function for Delete DC
+  async function deleteDC(){
+    const { tokens } = await fetchAuthSession()
+      const idToken = tokens?.idToken?.toString()
+      const accessToken = tokens?.accessToken?.toString()
+
+      if(!idToken) throw new Error("No ID token in session")
+      if(!accessToken) throw new Error("No Access token in session")
+
+      const userId = tokens?.idToken?.payload.sub as string
+      //const userId = "ac"
+
+      const res = await fetch(dcDelete, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": idToken},
+        body: JSON.stringify({
+          "userId": userId
+        })
+      }) 
+      
+      const text = await res.text()
+      const body = text ? JSON.parse(text) : null
+
+      if(res.status == 400){
+        throw new Error(body.error ?? "Invalid Authentication")
+      }
+
+      if(!res.ok){
+        throw new Error('API Error ${res.status}: ${JSON.stringify(body)}')
+      }
+
+
+
+      return true
+  }
+
   return (
     <div>
       <p>Welcome {user?.signInDetails?.loginId}</p>
@@ -205,17 +257,27 @@ export default function Dashboard() {
 
         {data && (
           <>
-            <p>Grand items: {data.grandItems}</p>
-            <p>Grand value: {data.grandValue}</p>
+            <p>Grand items($): {data.grandItems}</p>
+            <p>Grand value($): {data.grandValue}</p>
             <ul>
-              {data.categoryInfo.map((c) => (
-                <p key = {c.cat_name}>
-                  {c.cat_name}: {c.cat_itemCount} item types, Total Value of ${c.cat_totalValue}
-                </p>
+              {
+                 data.categoryInfo.map((c, index) => (
+                  <p key = {c.cat_name}>
+                    {c.cat_name}: {c.cat_itemCount - data.categoryWishlists[index].cat_wishlistCount/*This is the laziest possible way to do this but idc*/} different items, 
+                    total Value of ${(c.cat_totalValue) ? c.cat_totalValue : 0}, 
+                    {data.categoryWishlists[index].cat_wishlistCount} wishlisted items
+                  </p>
               ))}
             </ul>
           </>
         )}
+      </div>
+      <div>
+        <p>Do Not Delete Unless Sure</p>
+        <button onClick={() => (true)} style={{color:'black', backgroundColor:'red',}}>DELETE</button>
+        <div id = "Delete Confirmation">
+          
+        </div>
       </div>
     </div>
   );
