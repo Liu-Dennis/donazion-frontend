@@ -105,7 +105,7 @@ export default function dc_listinventory() {
             {error && <p style = {{color: "red"}}>Error: {error}</p>}
             {(data == null|| data.length == 0 ) && 
                 <div>
-                    <p>The current offset and display count settings mean you are not getting any results, press here to reset them</p>
+                    <p>The current offset and display count settings mean you are not getting any results, press below to reset them</p>
                     <button onClick={resetPagination}>Reset</button>
                 </div>
             }

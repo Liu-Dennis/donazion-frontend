@@ -29,9 +29,18 @@ export default function donorDashboard() {
     const [displayCount, setDisplayCount] = useState(25)
     const [currentOffset, setCurrentOffset] = useState(0)
 
-    const createBox = () => {
-        const donationcenter_id = document.getElementById("donationcenter_id") as HTMLInputElement
-        model.boxes.push(new Box(model.incBid(), donationcenter_id.value))
+    const createBox = (dcName?: string) => {
+        let donationcenter_id
+        if(dcName === undefined){
+            donationcenter_id = document.getElementById("donationcenter_id") as HTMLInputElement
+            donationcenter_id = donationcenter_id.value
+            console.log(donationcenter_id)
+        } else {
+            donationcenter_id = dcName
+            console.log(donationcenter_id)
+        }
+        
+        model.boxes.push(new Box(model.incBid(), donationcenter_id))
         setRedraw(redraw+1)
         //testing note, aa and ab are basically the only oens that are populated right now
         return 1;
@@ -69,6 +78,10 @@ export default function donorDashboard() {
         return true
     }
 
+
+    /*--------------------------------------
+        Helper Functions for List DonationCenters Use case 
+    */
     async function getDonationCenterInfo(){
         try {
             const res = await fetch(listdonocenter, {
@@ -89,11 +102,28 @@ export default function donorDashboard() {
                 throw new Error(`API Error ${res.status}: ${JSON.stringify(body)}`)
             }
 
-            setData(body as donationCenterInfo[])
+            setData(body.dcInfo as donationCenterInfo[])
         } catch (error) {
             setError(error instanceof Error ? error.message : String(error))
         }
     }
+
+    function increasePagination() {
+        setCurrentOffset(currentOffset + displayCount)
+      }
+      function decreasePagination() {
+        let increment = currentOffset - displayCount
+        if(currentOffset - displayCount < 0){
+            increment = 0
+            console.log("Dug too deep")
+        }
+        setCurrentOffset(increment)
+      }
+
+      async function resetPagination(){
+        setDisplayCount(25)
+        setCurrentOffset(0)
+      }
 
     useEffect(() => {
         getDonationCenterInfo()
@@ -101,16 +131,58 @@ export default function donorDashboard() {
 
     return (
         <div>
-            {true && 
+            {(dcdata != null) && 
             <div>
-                <p>Please enter a valid Donation Center ID</p>
-                <input id = "donationcenter_id" type="string" placeholder="Donation Center ID"></input>
-                <button className="button" onClick= {() => createBox()}>Create Box</button>
+                <h2>Select a Donation Center</h2>
+                <p>Currently Displaying: {displayCount} results, starting at item {currentOffset+1}</p>
+                {dcerror && <p style = {{color: "red"}}>Error: {dcerror}</p>}
+                {(dcdata == null|| dcdata.length == 0 ) && 
+                    <div>
+                        <p>The current offset and display count settings mean you are not getting any results, press below to reset them</p>
+                        <button onClick={resetPagination}>Reset</button>
+                    </div>
+                }
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Index</th>
+                            <th>Name</th>
+                            <th>Street Address</th>
+                            <th>City</th>
+                            <th>State</th>
+                            <th>Zipcode</th>
+                            <th>Latitude</th>
+                            <th>Longitude</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {
+                        dcdata.map((item, index) => (
+                            <tr key = {index}>
+                                <td>{index+1}</td>
+                                <td>{item.name}</td>
+                                <td>{item.streetAddress}</td>
+                                <td>{item.city}</td>
+                                <td>{item.state}</td>
+                                <td>{item.zipcode}</td>
+                                <td>{item.latitude}</td>
+                                <td>{item.longitude}</td>
+                                <td><button className="button" onClick= {() => createBox(item.name)}>Create Box</button></td>
+                            </tr>
+                        ))
+                    }
+                    </tbody>
+                </table>
+                <p><button onClick={decreasePagination}>Prev. Page</button>
+                <button onClick={increasePagination}>Next Page</button></p>    
             </div>
             }
             
             <div>
-                
+                <p>Or enter a valid Donation Center Name</p>
+                <input id = "donationcenter_id" type="string" placeholder="Donation Center Name"></input>
+                <button className="button" onClick= {() => createBox()}>Create Box</button>
                 <br></br>
                 <ul>
                     {model.boxes.map((box, boxIndex) => (
