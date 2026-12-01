@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import React from 'react'
 import { Box, Item, Model } from './box'
 
-const donateAPI = "https://3a0daglx54.execute-api.us-east-1.amazonaws.com/prod/api/donate"
+const donateAPI = "${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donate"
 
 type notDonated = {
     itemId: number
