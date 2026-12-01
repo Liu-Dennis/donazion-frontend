@@ -35,8 +35,8 @@ export default function dc_listinventory() {
     const [data, setData] = useState<InventoryInfo[] | null>(null)
     const [error, setError] = useState<string | null>(null)
 
-    let displayCount = 1;
-    let [currentOffset, setCurrentOffset] = useState(0)
+    const [displayCount, setDisplayCount] = useState(25)
+    const [currentOffset, setCurrentOffset] = useState(0)
 
     const [redraw , setRedraw] = useState(0)
     async function listInventoryCall(){
@@ -56,7 +56,7 @@ export default function dc_listinventory() {
               headers: {
                 "Content-Type": "application/json",
                 "Authorization": idToken},
-              body: JSON.stringify( {userId, offset: currentOffset, displayCount: displayCount} )
+              body: JSON.stringify( {userId, offset: currentOffset, displayCount} )
             })
     
             const body = await res.json()
@@ -66,7 +66,7 @@ export default function dc_listinventory() {
             }
     
             if(!res.ok){
-              throw new Error('API Error ${res.status}: ${JSON.stringify(body)}')
+              throw new Error(`API Error ${res.status}: ${JSON.stringify(body)}`)
             }
             setData(body.dcInventory as InventoryInfo[])
           } catch (e) {
@@ -78,37 +78,32 @@ export default function dc_listinventory() {
     useEffect(() =>  {
         if(authStatus !== "authenticated") return
         listInventoryCall()
-      }, [authStatus]);
+      }, [authStatus, currentOffset, displayCount]);
+
+
 
       function increasePagination() {
-        let increment = currentOffset + displayCount
-        console.log(increment)
-        setCurrentOffset(increment)
-        listInventoryCall()
-        setRedraw(redraw + 1)
+        setCurrentOffset(currentOffset + displayCount)
       }
       function decreasePagination() {
         let increment = currentOffset - displayCount
         if(currentOffset - displayCount < 0){
             increment = 0
+            console.log("Dug too deep")
         }
         setCurrentOffset(increment)
-        listInventoryCall()
-        setRedraw(redraw + 1)
       }
-      function resetPagination(){
-        displayCount = 25
+
+      async function resetPagination(){
+        setDisplayCount(25)
         setCurrentOffset(0)
-        listInventoryCall()
-        setRedraw(redraw + 1)
-        //console.log(displayCount + " " + currentOffset)
       }
 
     return (
         <div>
             
             <h1>My Inventory:</h1>
-            <p>Currently Displaying: {displayCount} results, starting at item {currentOffset}</p>
+            <p>Currently Displaying: {displayCount} results, starting at item {currentOffset+1}</p>
             {error && <p style = {{color: "red"}}>Error: {error}</p>}
             {(data == null|| data.length == 0 ) && 
                 <div>
