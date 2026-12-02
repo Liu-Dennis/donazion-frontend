@@ -264,7 +264,7 @@ export default function Dashboard() {
               {
                  data.categoryInfo.map((c, index) => (
                   <p key = {c.cat_name}>
-                    {c.cat_name}: {c.cat_itemCount - data.categoryWishlists[index].cat_wishlistCount/*This is the laziest possible way to do this but idc*/} different items, 
+                    {c.cat_name}: {c.cat_itemCount} different items, 
                     total Value of ${(c.cat_totalValue) ? c.cat_totalValue : 0}, 
                     {data.categoryWishlists[index].cat_wishlistCount} wishlisted items
                   </p>
