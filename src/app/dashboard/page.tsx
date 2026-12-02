@@ -162,7 +162,7 @@ export default function Dashboard() {
     setMessage("")
   }
 
-  async function upload() {
+  async function upload() {//this will change becuase of the .csv upload
     const { tokens } = await fetchAuthSession()
     const res = await fetch(uploadItemsAPI, {
       method: "POST",

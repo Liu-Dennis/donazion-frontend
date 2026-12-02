@@ -1,29 +1,46 @@
 "use client"
 
+import { useAuthenticator } from "@aws-amplify/ui-react"
+import { redirect, useRouter } from "next/navigation"
+import { fetchAuthSession } from 'aws-amplify/auth'
 import { useState, useEffect } from "react"
 import React from 'react'
 import { Box, Item, Model } from './box'
 
-const donateAPI = "${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donate"
-
-type notDonated = {
-    itemId: number
-    value: number
-    reason: string
+type donationCenterInfo = {
+    name: string;
+    streetAddress: string;
+    city: string;
+    state: string
+    zipcode: number;
+    latitude: number;
+    longitude: number;
 }
+
+const listdonocenter = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorListDonationCenter`
 
 export default function donorDashboard() {
     const[model, setBox] = React.useState(new Model())
     const[redraw, setRedraw] = React.useState(0)
 
-    const [message, setMessage] = useState("")
-    const [error, setError] = useState<string | null>(null)
-    const [notDonated, setNotDonated] = useState<notDonated[]>([])
-    const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+    const [dcdata, setData] = useState<donationCenterInfo[] | null>(null)
+    const [dcerror, setError] = useState<string | null>(null)
 
-    const createBox = () => {
-        const donationcenter_id = document.getElementById("donationcenter_id") as HTMLInputElement
-        model.boxes.push(new Box(model.incBid(), donationcenter_id.value))
+    const [displayCount, setDisplayCount] = useState(25)
+    const [currentOffset, setCurrentOffset] = useState(0)
+
+    const createBox = (dcName?: string) => {
+        let donationcenter_id
+        if(dcName === undefined){
+            donationcenter_id = document.getElementById("donationcenter_id") as HTMLInputElement
+            donationcenter_id = donationcenter_id.value
+            console.log(donationcenter_id)
+        } else {
+            donationcenter_id = dcName
+            console.log(donationcenter_id)
+        }
+        
+        model.boxes.push(new Box(model.incBid(), donationcenter_id))
         setRedraw(redraw+1)
         //testing note, aa and ab are basically the only oens that are populated right now
         return 1;
@@ -57,64 +74,113 @@ export default function donorDashboard() {
         return true
     }
 
-    const sendBox = async (box: Box, boxIndex: number) => {
+    const sendBox = (box: Box, boxIndex: number) => {
+        return true
+    }
+
+
+    /*--------------------------------------
+        Helper Functions for List DonationCenters Use case 
+    */
+    async function getDonationCenterInfo(){
         try {
-            // clear anything left over from a previous send
-            setPdfUrl(null)
-            setMessage("")
-            setNotDonated([])
-
-            if(!box.item || box.item.length === 0) throw new Error("Add at least one item first")
-
-            const res = await fetch(donateAPI, {
+            const res = await fetch(listdonocenter, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json"},
-                body: JSON.stringify({
-                    "destination" : box.dc_id,
-                    "items" : box.item.map((it) => ({ itemId: it.item_id, value: it.item_value }))
-                })
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify( {offset: currentOffset, displayCount} )
             })
 
             const body = await res.json()
 
             if(res.status == 400){
-                setNotDonated(body.malformed ?? [])
-                throw new Error(body.error ?? "Donation rejected")
+                throw new Error(body.error ?? "Invalid Response")
             }
 
             if(!res.ok){
                 throw new Error(`API Error ${res.status}: ${JSON.stringify(body)}`)
             }
 
-            box.item = []
-            setError(null)
-
-            if (body.document) {
-                // success: show only the download link
-                setPdfUrl(body.document)
-            } else {
-                // the donation went through but the PDF failed on the server,
-                // so fall back to the text summary
-                setMessage(`${body.message}, total value of $${body.total_Value}`)
-                setNotDonated(body.not_Donated ?? [])
-            }
-
-            setRedraw(redraw + 1)
-            return true
-        } catch (e) {
-            setMessage("")
-            setPdfUrl(null)
-            setError(e instanceof Error ? e.message : String(e))
-            return false
+            setData(body.dcInfo as donationCenterInfo[])
+        } catch (error) {
+            setError(error instanceof Error ? error.message : String(error))
         }
     }
 
+    function increasePagination() {
+        setCurrentOffset(currentOffset + displayCount)
+      }
+      function decreasePagination() {
+        let increment = currentOffset - displayCount
+        if(currentOffset - displayCount < 0){
+            increment = 0
+            console.log("Dug too deep")
+        }
+        setCurrentOffset(increment)
+      }
+
+      async function resetPagination(){
+        setDisplayCount(25)
+        setCurrentOffset(0)
+      }
+
+    useEffect(() => {
+        getDonationCenterInfo()
+    }, [currentOffset, displayCount])
+
     return (
         <div>
-
+            {(dcdata != null) && 
             <div>
-                <p>Please enter a valid Donation Center ID</p>
+                <h2>Select a Donation Center</h2>
+                <p>Currently Displaying: {displayCount} results, starting at item {currentOffset+1}</p>
+                {dcerror && <p style = {{color: "red"}}>Error: {dcerror}</p>}
+                {(dcdata == null|| dcdata.length == 0 ) && 
+                    <div>
+                        <p>The current offset and display count settings mean you are not getting any results, press below to reset them</p>
+                        <button onClick={resetPagination}>Reset</button>
+                    </div>
+                }
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Index</th>
+                            <th>Name</th>
+                            <th>Street Address</th>
+                            <th>City</th>
+                            <th>State</th>
+                            <th>Zipcode</th>
+                            <th>Latitude</th>
+                            <th>Longitude</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {
+                        dcdata.map((item, index) => (
+                            <tr key = {index}>
+                                <td>{index+1}</td>
+                                <td>{item.name}</td>
+                                <td>{item.streetAddress}</td>
+                                <td>{item.city}</td>
+                                <td>{item.state}</td>
+                                <td>{item.zipcode}</td>
+                                <td>{item.latitude}</td>
+                                <td>{item.longitude}</td>
+                                <td><button className="button" onClick= {() => createBox(item.name)}>Create Box</button></td>
+                            </tr>
+                        ))
+                    }
+                    </tbody>
+                </table>
+                <p><button onClick={decreasePagination}>Prev. Page</button>
+                <button onClick={increasePagination}>Next Page</button></p>    
+            </div>
+            }
+            
+            <div>
+                <p>Or enter a valid Donation Center Name</p>
                 <input id = "donationcenter_id" type="string" placeholder="Donation Center Name"></input>
                 <button className="button" onClick= {() => createBox()}>Create Box</button>
                 <br></br>
@@ -126,7 +192,7 @@ export default function donorDashboard() {
                     <ul>
                         {box.item?.map((item) => (
                     <li key={item.uid}>
-                        Item: {item.item_id} Value: ${item.item_value} &nbsp;
+                        Item: {item.item_id} Value: ${item.item_value} &nbsp; 
                         <button onClick={() => removeItem(box, item.uid)}> Remove? </button>
                     </li>
                     ))}
@@ -139,27 +205,6 @@ export default function donorDashboard() {
             </li>
             ))}
             </ul>
-
-            {pdfUrl && (
-                <p>
-                    <a href={pdfUrl} download="donation-receipt.pdf">
-                        Download your donation receipt (PDF)
-                    </a>
-                </p>
-            )}
-
-            <p>{message}</p>
-            {error && <p style={{ color: "red" }}>Error: {error}</p>}
-            {notDonated.length > 0 && (
-                <>
-                    <p>Items not donated:</p>
-                    <ul>
-                        {notDonated.map((m, i) => (
-                            <li key={i}>Item {String(m.itemId)}: {m.reason}</li>
-                        ))}
-                    </ul>
-                </>
-            )}
             </div>
         </div>
     )
