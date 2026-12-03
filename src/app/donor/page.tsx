@@ -149,13 +149,15 @@ export default function donorDashboard() {
 
     async function searchByWishlist() {
         const searchItemName = document.getElementById("searchitem_name") as HTMLInputElement
+        console.log("Searching: " + searchItemName)
+
         try {
             const res = await fetch(searchWishlist, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({itemName: searchItemName})
+                body: JSON.stringify({itemName: searchItemName.value})
             })
 
             const body = await res.json()
@@ -179,10 +181,46 @@ export default function donorDashboard() {
             {(!swapWishlistList) &&
             <div>
                 <button  onClick={searchListSwap}>Display a list of Donation Centers</button>
-                <p>Have extra Stuff, search by name to see if any donation centers are looking for it!</p>
+                <p>Search for Donation Centers on what they have wishlisted</p>
                 <input placeholder="Provide Item Name" id = "searchitem_name" type="string"></input>
-                <button>Search</button>
+                <button onClick={searchByWishlist}>Search</button>
             </div>}
+            {(!swapWishlistList && wldata != null) && 
+            <div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Index</th>
+                            <th>Name</th>
+                            <th>Street Address</th>
+                            <th>City</th>
+                            <th>State</th>
+                            <th>Zipcode</th>
+                            <th>Latitude</th>
+                            <th>Longitude</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {
+                        wldata.map((item, index) => (
+                            <tr key = {index}>
+                                <td>{index+1}</td>
+                                <td>{item.name}</td>
+                                <td>{item.streetAddress}</td>
+                                <td>{item.city}</td>
+                                <td>{item.state}</td>
+                                <td>{item.zipcode}</td>
+                                <td>{item.latitude}</td>
+                                <td>{item.longitude}</td>
+                                <td><button className="button" onClick= {() => createBox(item.name)}>Create Box</button></td>
+                            </tr>
+                        ))
+                    }
+                    </tbody>
+                </table>
+                </div>
+            }
             {(swapWishlistList/*Should be displayed even if dcdata is null, so is seperate query*/) &&
             <div>
                 <button  onClick={searchWishlistSwap}>Search by Wishlist items Instead</button>
