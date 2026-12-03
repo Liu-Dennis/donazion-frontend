@@ -217,6 +217,9 @@ export default function donorDashboard() {
                             </tr>
                         ))
                     }
+                    {(!swapWishlistList &&  (((wldata )== null) || (wldata.length == 0))) && 
+                    <p>No results to display</p>
+                    }
                     </tbody>
                 </table>
                 </div>
@@ -265,7 +268,7 @@ export default function donorDashboard() {
                                 <td><button className="button" onClick= {() => createBox(item.name)}>Create Box</button></td>
                             </tr>
                         ))
-                    }
+                     }
                     </tbody>
                 </table>
                 <p><button onClick={decreasePagination}>Prev. Page</button>
