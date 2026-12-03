@@ -18,6 +18,9 @@ type donationCenterInfo = {
 }
 
 const listdonocenter = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorListDonationCenter`
+const donate = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donate`
+
+
 
 export default function donorDashboard() {
     const[model, setBox] = React.useState(new Model())
@@ -28,6 +31,15 @@ export default function donorDashboard() {
 
     const [displayCount, setDisplayCount] = useState(25)
     const [currentOffset, setCurrentOffset] = useState(0)
+
+    
+    const [sendError, setSendError] = useState<string | null>(null)
+    const [receipt, setReceipt] = useState<{
+        message: string
+        total: number
+        notDonated: { itemId: number; reason: string }[]
+        pdfUrl: string | null
+    } | null>(null)
 
     const createBox = (dcName?: string) => {
         let donationcenter_id
@@ -74,8 +86,50 @@ export default function donorDashboard() {
         return true
     }
 
-    const sendBox = (box: Box, boxIndex: number) => {
-        return true
+    const sendBox = async (box: Box, boxIndex: number) => {
+        if (!box.item || box.item.length === 0) {
+            setError("Add at least one item before sending")
+            return false
+        }
+
+        try {
+            const res = await fetch(donate, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    destination: box.dc_id,
+                    items: box.item.map((it) => ({
+                        itemId: it.item_id,
+                        value: it.item_value,
+                    })),
+                }),
+            })
+
+            const body = await res.json()
+
+            if (!res.ok) {
+                throw new Error(body.error ?? `API Error ${res.status}`)
+            }
+            let pdfUrl: string | null = null
+            // success: open the receipt, then remove the box
+            if (body.pdf_link) {
+                const b64 = body.pdf_link.split(",")[1]
+                const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+                pdfUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }))
+            }
+            setSendError(null)
+            setReceipt({
+                message: body.message,
+                total: body.total_Value,
+                notDonated: body.not_Donated ?? [],
+                pdfUrl,
+            })         
+            removeBox(model, box.box_id)
+            return true
+        } catch (error) {
+            setError(error instanceof Error ? error.message : String(error))
+            return false
+        }
     }
 
 
@@ -205,6 +259,25 @@ export default function donorDashboard() {
             </li>
             ))}
             </ul>
+            </div>
+            <div>
+            {sendError && <p style={{ color: "red" }}>Error: {sendError}</p>}
+
+            {receipt && (
+                <div>
+                    {receipt.pdfUrl
+                        ? <a href={receipt.pdfUrl} download="receipt.pdf">Download receipt (PDF)</a>
+                        : <p>The receipt PDF could not be generated.</p>}
+                </div>
+            )}
+
+            {(dcdata != null) &&
+                <div>
+                    {/* existing donation center table */}
+                </div>
+            }
+
+            {/* existing "Or enter a valid Donation Center Name" section and box list */}
             </div>
         </div>
     )
