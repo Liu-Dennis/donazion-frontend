@@ -18,6 +18,7 @@ type donationCenterInfo = {
 }
 
 const listdonocenter = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorListDonationCenter`
+const searchWishlist = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorSearchWishlist`
 const donate = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donate`
 
 
@@ -26,13 +27,17 @@ export default function donorDashboard() {
     const[model, setBox] = React.useState(new Model())
     const[redraw, setRedraw] = React.useState(0)
 
+    //Data for the generic list donation centers
     const [dcdata, setData] = useState<donationCenterInfo[] | null>(null)
     const [dcerror, setError] = useState<string | null>(null)
 
+    //Data for searching for donation centers with wishlist
+    const [wldata, setWLData] = useState<donationCenterInfo[] | null>(null)
+    const [wlerror, setWLError] = useState<string | null>(null)
+
     const [displayCount, setDisplayCount] = useState(25)
     const [currentOffset, setCurrentOffset] = useState(0)
-
-    
+    const [swapWishlistList, setSwapWishlistList] = useState(true)
     const [sendError, setSendError] = useState<string | null>(null)
     const [receipt, setReceipt] = useState<{
         message: string
@@ -173,7 +178,6 @@ export default function donorDashboard() {
         }
         setCurrentOffset(increment)
       }
-
       async function resetPagination(){
         setDisplayCount(25)
         setCurrentOffset(0)
@@ -183,9 +187,99 @@ export default function donorDashboard() {
         getDonationCenterInfo()
     }, [currentOffset, displayCount])
 
+
+    /*------------------------------------------
+        Helper functions for searching for donation centers by wishlist
+    */
+    function searchWishlistSwap(){
+        setSwapWishlistList(false)
+    }
+    function searchListSwap(){
+        setSwapWishlistList(true)
+    }
+
+    async function searchByWishlist() {
+        const searchItemName = document.getElementById("searchitem_name") as HTMLInputElement
+        console.log("Searching: " + searchItemName)
+
+        try {
+            const res = await fetch(searchWishlist, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({itemName: searchItemName.value})
+            })
+
+            const body = await res.json()
+
+            if(res.status == 400){
+                throw new Error(body.error ?? "Invalid Response")
+            }
+
+            if(!res.ok){
+                throw new Error (`API Error ${res.status}: ${JSON.stringify(body)}`)
+            }
+            setWLData(body.dcInfo as donationCenterInfo[])
+        } catch (error){
+            setWLError(error instanceof Error ? error.message : String(error))
+        }
+    }
+
     return (
         <div>
-            {(dcdata != null) && 
+            
+            {(!swapWishlistList) &&
+            <div>
+                <button  onClick={searchListSwap}>Display a list of Donation Centers</button>
+                <p>Search for Donation Centers on what they have wishlisted</p>
+                <input placeholder="Provide Item Name" id = "searchitem_name" type="string"></input>
+                <button onClick={searchByWishlist}>Search</button>
+            </div>}
+            {(!swapWishlistList && wldata != null) && 
+            <div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Index</th>
+                            <th>Name</th>
+                            <th>Street Address</th>
+                            <th>City</th>
+                            <th>State</th>
+                            <th>Zipcode</th>
+                            <th>Latitude</th>
+                            <th>Longitude</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {
+                        wldata.map((item, index) => (
+                            <tr key = {index}>
+                                <td>{index+1}</td>
+                                <td>{item.name}</td>
+                                <td>{item.streetAddress}</td>
+                                <td>{item.city}</td>
+                                <td>{item.state}</td>
+                                <td>{item.zipcode}</td>
+                                <td>{item.latitude}</td>
+                                <td>{item.longitude}</td>
+                                <td><button className="button" onClick= {() => createBox(item.name)}>Create Box</button></td>
+                            </tr>
+                        ))
+                    }
+                    {(!swapWishlistList &&  (((wldata )== null) || (wldata.length == 0))) && 
+                    <p>No results to display</p>
+                    }
+                    </tbody>
+                </table>
+                </div>
+            }
+            {(swapWishlistList/*Should be displayed even if dcdata is null, so is seperate query*/) &&
+            <div>
+                <button  onClick={searchWishlistSwap}>Search by Wishlist items Instead</button>
+            </div>}
+            {(swapWishlistList && dcdata != null) && 
             <div>
                 <h2>Select a Donation Center</h2>
                 <p>Currently Displaying: {displayCount} results, starting at item {currentOffset+1}</p>
@@ -225,14 +319,13 @@ export default function donorDashboard() {
                                 <td><button className="button" onClick= {() => createBox(item.name)}>Create Box</button></td>
                             </tr>
                         ))
-                    }
+                     }
                     </tbody>
                 </table>
                 <p><button onClick={decreasePagination}>Prev. Page</button>
                 <button onClick={increasePagination}>Next Page</button></p>    
             </div>
             }
-            
             <div>
                 <p>Or enter a valid Donation Center Name</p>
                 <input id = "donationcenter_id" type="string" placeholder="Donation Center Name"></input>
