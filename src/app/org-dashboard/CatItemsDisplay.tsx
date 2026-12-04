@@ -1,17 +1,15 @@
 "use client"
 import { fetchAuthSession } from "aws-amplify/auth"
-import React, { useEffect, useState } from "react"
-import { Button } from "react-bootstrap"
+import { useEffect, useState } from "react"
+import { Button, Col, Row } from "react-bootstrap"
 import Table from "react-bootstrap/Table"
-// import { Container } from "react-bootstrap"
 import Form from "react-bootstrap/Form"
-import { Inter_Tight } from "next/font/google"
 
 // const ListDCAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListDC`
 const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
 const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems`
 // const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgAddCat`
-const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
+// const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
 
 interface OrgCategoryItem {
   item_id: number
@@ -28,6 +26,7 @@ interface OrgCategory {
 export default function CatItemsDisplay() {
   const [category, setCategory] = useState<OrgCategory[]>([])
   const [categoryItems, setCategoryItems] = useState<OrgCategoryItem[]>([])
+  const [selected, setSelected] = useState<number | undefined>(undefined)
 
   useEffect(() => {
     const fetchCat = async () => {
@@ -53,7 +52,7 @@ export default function CatItemsDisplay() {
     fetchCat()
   }, [])
 
-  const handleChange = (value: number) => {
+  useEffect(() => {
     const fetchCatItems = async () => {
       try {
         const { tokens } = await fetchAuthSession()
@@ -67,7 +66,7 @@ export default function CatItemsDisplay() {
             Authorization: idToken,
           },
           body: JSON.stringify({
-            cat_id: value,
+            cat_id: selected,
           }),
         })
         if (!res.ok) throw new Error("Unable to fetch content.")
@@ -78,7 +77,14 @@ export default function CatItemsDisplay() {
         console.log(error)
       }
     }
-    fetchCatItems()
+
+    if (selected) {
+      fetchCatItems()
+    }
+  }, [selected])
+
+  const handleChange = (value: number) => {
+    setSelected(value)
   }
 
   const catItemList = categoryItems.map((item: OrgCategoryItem) => (
@@ -87,25 +93,48 @@ export default function CatItemsDisplay() {
       <td>{item.item_name}</td>
       <td>{item.item_lowlimit}</td>
       <td>{item.item_highlimit}</td>
-      <td><Button size="sm">Placeholder</Button></td>
+      <td>
+        <Button
+          onClick={() => console.log("Delete!")}
+          variant="danger"
+          size="sm"
+        >
+          Delete
+        </Button>
+        <Button size="sm">Placeholder</Button>
+      </td>
     </tr>
   ))
 
   return (
     <>
-      <CategoryForm handleChange={handleChange} category={category} />
-      <Table striped bordered hover size="sm">
-        <thead>
-          <tr>
-            <th>ID #</th>
-            <th>Name</th>
-            <th>Low Price Floor</th>
-            <th>High Price Limit</th>
-            <th>Controls</th>
-          </tr>
-        </thead>
-        <tbody>{catItemList}</tbody>
-      </Table>
+      <Row>
+        <Col>
+          <CategoryForm handleChange={handleChange} category={category} />
+        </Col>
+        <Col xs="auto">
+          <Button className="mb-2"> Upload Category Items </Button>
+        </Col>
+      </Row>
+      {selected ? (
+        <>
+          <Table striped bordered hover size="sm">
+            <thead>
+              <tr>
+                <th>ID #</th>
+                <th>Name</th>
+                <th>Low Price Floor</th>
+                <th>High Price Limit</th>
+                <th>Controls</th>
+              </tr>
+            </thead>
+            <tbody>{catItemList}</tbody>
+          </Table>
+          {catItemList.length === 0 && "There are no items in this category"}
+        </>
+      ) : (
+        "Select a category to view items"
+      )}
     </>
   )
 }
@@ -121,9 +150,10 @@ function CategoryForm({
     <Form.Select
       onChange={(e) => handleChange(Number(e.target.value))}
       defaultValue=""
+      className="mb-2"
     >
       <option value="" disabled>
-        Select a category
+        Select a category...
       </option>
       {category.map((item) => (
         <option key={item.cat_id} value={item.cat_id}>
