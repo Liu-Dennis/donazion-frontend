@@ -11,7 +11,7 @@ import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 
-const getfromzip = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/getfromzip`
+const getfromzip = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/getByZip`
 
 // This allows for markers on the map to be properly available. I have only checked this with 'npm run dev' and not on S3 deployment
 const url = (img: any): string => (typeof img === 'string' ? img : img.src)
@@ -79,7 +79,7 @@ export default function Map() {
         if(body == null){
             setLocations([])
         } else {
-            setLocations((body as locationInfo[]) || [])
+            setLocations((body.donationCenterInformation as locationInfo[]) || [])
         }
 
 

@@ -22,7 +22,14 @@ const listdonocenter = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorListDonatio
 const searchWishlist = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorSearchWishlist`
 const donate = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donate`
 
+/**-------------------------------------------------------
+     * Mapping Helper functions
+    */  
 
+    const Map = dynamic(() => import('./map'), {
+        ssr: false,
+        loading:() => <p>loading map...</p>
+    })
 
 export default function donorDashboard() {
     const[model, setBox] = React.useState(new Model())
@@ -38,7 +45,9 @@ export default function donorDashboard() {
 
     const [displayCount, setDisplayCount] = useState(25)
     const [currentOffset, setCurrentOffset] = useState(0)
-    const [swapWishlistList, setSwapWishlistList] = useState(true)
+
+    const [swapWishlistList, setSwapWishlistList] = useState(0)
+
     const [sendError, setSendError] = useState<string | null>(null)
     const [receipt, setReceipt] = useState<{
         message: string
@@ -193,10 +202,13 @@ export default function donorDashboard() {
         Helper functions for searching for donation centers by wishlist
     */
     function searchWishlistSwap(){
-        setSwapWishlistList(false)
+        setSwapWishlistList(0)
     }
     function searchListSwap(){
-        setSwapWishlistList(true)
+        setSwapWishlistList(1)
+    }
+    function searchMapSwap(){
+        setSwapWishlistList(2)
     }
 
     async function searchByWishlist() {
@@ -227,26 +239,26 @@ export default function donorDashboard() {
         }
     }
 
-    /**-------------------------------------------------------
-     * Mapping Helper functions
-    */  
-
-    const Map = dynamic(() => import('./map'), {
-        ssr: false,
-        loading:() => <p>loading map...</p>
-    })
+    
 
 
     return (
+        <div className = "row" style={{}}>
         <div>
-            {(!swapWishlistList) &&
+            <div className = "column" style={{float: 'left', width: '50%',}}>
+            <p>
+            <button  onClick={searchListSwap}>List Donation Centers</button>
+            <button  onClick={searchWishlistSwap}>Search Wishlists</button>
+            <button  onClick={searchMapSwap}>Map Donation Centers</button>
+            </p>
+            {(swapWishlistList == 0) &&
             <div>
-                <button  onClick={searchListSwap}>Display a list of Donation Centers</button>
+                
                 <p>Search for Donation Centers on what they have wishlisted</p>
                 <input placeholder="Provide Item Name" id = "searchitem_name" type="string"></input>
                 <button onClick={searchByWishlist}>Search</button>
             </div>}
-            {(!swapWishlistList && wldata != null) && 
+            {(swapWishlistList == 0 && wldata != null) && 
             <div>
                 <table>
                     <thead>
@@ -285,11 +297,7 @@ export default function donorDashboard() {
                 </table>
                 </div>
             }
-            {(swapWishlistList/*Should be displayed even if dcdata is null, so is seperate query*/) &&
-            <div>
-                <button  onClick={searchWishlistSwap}>Search by Wishlist items Instead</button>
-            </div>}
-            {(swapWishlistList && dcdata != null) && 
+            {(swapWishlistList == 1 && dcdata != null) && 
             <div>
                 <h2>Select a Donation Center</h2>
                 <p>Currently Displaying: {displayCount} results, starting at item {currentOffset+1}</p>
@@ -336,8 +344,10 @@ export default function donorDashboard() {
                 <button onClick={increasePagination}>Next Page</button></p>    
             </div>
             }
-            <div>
+            {(swapWishlistList == 2) &&
                 <Map/>
+            }
+            <div>
                 <p>Or enter a valid Donation Center Name</p>
                 <input id = "donationcenter_id" type="string" placeholder="Donation Center Name"></input>
                 <button className="button" onClick= {() => createBox()}>Create Box</button>
@@ -364,7 +374,8 @@ export default function donorDashboard() {
             ))}
             </ul>
             </div>
-            <div>
+            </div>
+            <div className = "column" style={{float: 'left', width: '50%',}}>
             {sendError && <p style={{ color: "red" }}>Error: {sendError}</p>}
 
             {receipt && (
@@ -385,6 +396,7 @@ export default function donorDashboard() {
             </div>
 
             
+        </div>
         </div>
     )
 }
