@@ -32,6 +32,7 @@ const donate = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donate`
     })
 
 export default function donorDashboard() {
+
     const[model, setBox] = React.useState(new Model())
     const[redraw, setRedraw] = React.useState(0)
 
@@ -345,7 +346,7 @@ export default function donorDashboard() {
             </div>
             }
             {(swapWishlistList == 2) &&
-                <Map/>
+                <Map onCreateBox={createBox}/>
             }
             <div>
                 <p>Or enter a valid Donation Center Name</p>

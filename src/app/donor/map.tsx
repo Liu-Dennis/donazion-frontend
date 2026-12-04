@@ -27,6 +27,10 @@ const DefaultIcon = L.icon({
 })
 //L.Marker.prototype.options.icon = DefaultIcon;
 
+type MapProps = {
+    onCreateBox: (dcName: string) => void
+}
+
 type locationInfo = {
     name: string;
     coords: number[];
@@ -47,7 +51,7 @@ function toLatLng(coords: number[]): LatLngExpression {
   return [coords[0], coords[1]];
 }
 
-export default function Map() {
+export default function Map({ onCreateBox}: MapProps) {
   const [activeLocation, setActiveLocation] = React.useState("");  // marker user clicks on
   const [zip, setZip] = React.useState("")                         // user-entered in ZIP code.
   const [locations, setLocations] = React.useState<locationInfo[]>([])
@@ -145,7 +149,7 @@ export default function Map() {
             <Popup>
               <strong>{loc.name}</strong>
               <br />
-              {}
+              <button className="button" onClick= {() => onCreateBox(loc.name)}>Create Box</button>
             </Popup>
           </Marker>
         ))}
