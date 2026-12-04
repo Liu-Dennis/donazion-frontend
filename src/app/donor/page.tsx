@@ -6,6 +6,7 @@ import { fetchAuthSession } from 'aws-amplify/auth'
 import { useState, useEffect } from "react"
 import React from 'react'
 import { Box, Item, Model } from './box'
+import dynamic from 'next/dynamic'
 
 type donationCenterInfo = {
     name: string;
@@ -226,9 +227,18 @@ export default function donorDashboard() {
         }
     }
 
+    /**-------------------------------------------------------
+     * Mapping Helper functions
+    */  
+
+    const Map = dynamic(() => import('./map'), {
+        ssr: false,
+        loading:() => <p>loading map...</p>
+    })
+
+
     return (
         <div>
-            
             {(!swapWishlistList) &&
             <div>
                 <button  onClick={searchListSwap}>Display a list of Donation Centers</button>
@@ -327,6 +337,7 @@ export default function donorDashboard() {
             </div>
             }
             <div>
+                <Map/>
                 <p>Or enter a valid Donation Center Name</p>
                 <input id = "donationcenter_id" type="string" placeholder="Donation Center Name"></input>
                 <button className="button" onClick= {() => createBox()}>Create Box</button>
@@ -372,6 +383,8 @@ export default function donorDashboard() {
 
             {/* existing "Or enter a valid Donation Center Name" section and box list */}
             </div>
+
+            
         </div>
     )
 }
