@@ -38,13 +38,11 @@ export default function DCDisplay() {
         const idToken = tokens?.idToken?.toString()
         if (!idToken) throw new Error("No ID token in session.")
 
-        const res = await fetch(ListDCAPI, {
-          method: "POST",
+        const res = await fetch(`${ListDCAPI}?limit=${PAGE_SIZE}&offset=${PAGE_SIZE * page}`, {
+          method: "GET",
           headers: {
-            "Content-Type": "application/json",
             Authorization: idToken,
           },
-          body: JSON.stringify({ limit: PAGE_SIZE, offset: PAGE_SIZE * page }),
         })
         if (!res.ok) throw new Error("Unable to fetch content.")
 

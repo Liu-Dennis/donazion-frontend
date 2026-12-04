@@ -59,15 +59,11 @@ export default function CatItemsDisplay() {
         const idToken = tokens?.idToken?.toString()
         if (!idToken) throw new Error("No ID token in session.")
 
-        const res = await fetch(ListCatItemsAPI, {
-          method: "POST",
+        const res = await fetch(`${ListCatItemsAPI}?cat_id=${selected}`, {
+          method: "GET",
           headers: {
-            "Content-Type": "application/json",
             Authorization: idToken,
           },
-          body: JSON.stringify({
-            cat_id: selected,
-          }),
         })
         if (!res.ok) throw new Error("Unable to fetch content.")
 
