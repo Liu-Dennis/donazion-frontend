@@ -5,6 +5,7 @@ import { redirect, useRouter } from "next/navigation"
 import { fetchAuthSession } from 'aws-amplify/auth'
 import { useState, useEffect } from "react"
 import Link from 'next/link'
+import Papa from "papaparse"
 
 type Entry = { category: string; name: string; highLimit: number; lowLimit: number }
 
@@ -173,6 +174,57 @@ export default function Dashboard() {
     setMessage("")
   }
 
+  function handleCsv(e: ChangeEvent<HTMLInputElement>) {
+  const file = e.target.files?.[0]
+  if (!file) return
+
+  Papa.parse<string[]>(file, {
+    header: false, // rows come back as arrays: [category, name, low, high]
+    skipEmptyLines: true,
+    complete: (parsed) => {
+      if (parsed.errors.length > 0) {
+        setMessage("Could not read CSV: " + parsed.errors[0].message)
+        return
+      }
+
+      const [, ...dataRows] = parsed.data // drop the header row
+
+      const rows: Entry[] = []
+      const errors: string[] = []
+
+      dataRows.forEach((row, i) => {
+        const line = i + 2 // line number in the file, counting the header
+        const category = row[0]?.trim()
+        const name = row[1]?.trim()
+        const lowRaw = row[2]?.trim()
+        const highRaw = row[3]?.trim()
+        const lowLimit = Number(lowRaw)
+        const highLimit = Number(highRaw)
+
+        if (!category || !name) {
+          errors.push(`Line ${line}: Missing category or name.`)
+        } else if (!lowRaw || !highRaw || isNaN(lowLimit) || isNaN(highLimit) || lowLimit < 0 || highLimit < 0) {
+          errors.push(`Line ${line}: Invalid price values.`)
+        } else if (lowLimit > highLimit) {
+          errors.push(`Line ${line}: Low price cannot be greater than high price.`)
+        } else {
+          rows.push({ category, name, lowLimit, highLimit })
+        }
+      })
+
+      if (errors.length > 0) {
+        setMessage("Errors in CSV:\n" + errors.join("\n"))
+        return
+      }
+
+      setEntries((prev) => [...prev, ...rows])
+      setMessage(`Added ${rows.length} items from CSV. Click Upload to save them.`)
+    },
+  })
+
+  e.target.value = "" // lets the same file be chosen again after fixing it
+}
+
   async function upload() {
     const { tokens } = await fetchAuthSession()
     const res = await fetch(uploadItemsAPI, {
@@ -237,11 +289,11 @@ export default function Dashboard() {
       <input id= "cat_name" type="text" placeholder="Category name"/>
       <button type= "button" onClick={() => addCategoryAPI()}>Create New Category</button>
       <p>Upload items</p>
-      <input placeholder="Category name" {...field("category")} />
+      {/* <input placeholder="Category name" {...field("category")} />
       <input placeholder="Item name" {...field("name")} />
       <input placeholder="High price" type="number" {...field("highLimit")} />
-      <input placeholder="Low price" type="number" {...field("lowLimit")} />
-      <button onClick={add}>Add item</button>
+      <input placeholder="Low price" type="number" {...field("lowLimit")} /> */}
+      <input type ="file" accept=".csv" onChange={handleCsv} />
 
       <ul>
         {entries.map((e, i) => (
