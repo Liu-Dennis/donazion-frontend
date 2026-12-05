@@ -12,6 +12,7 @@ const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
 const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems`
 // const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgAddCat`
 const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
+const removeCatItemAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/removeCategoryItem`
 
 interface OrgCategoryItem {
   item_id: number
@@ -26,6 +27,7 @@ interface OrgCategory {
 }
 
 export default function CatItemsDisplay() {
+  const [redraw, setRedraw] = React.useState(0)
   const [category, setCategory] = useState<OrgCategory[]>([])
   const [categoryItems, setCategoryItems] = useState<OrgCategoryItem[]>([])
 
@@ -81,6 +83,37 @@ export default function CatItemsDisplay() {
     fetchCatItems()
   }
 
+  const removeItem = (item_id: number) => {
+    const snipe = async () => {
+      try {
+          const { tokens } = await fetchAuthSession()
+          const idToken = tokens?.idToken?.toString()
+          if (!idToken) throw new Error("No ID token in session.")
+
+        const req = await fetch(removeCatItemAPI, {
+          method: "POST",
+          headers: {
+            "Content-Type" : "application/json",
+            Authorization: idToken,
+          },
+          body: JSON.stringify({
+            item_id : item_id
+          }),
+        })
+
+      if (!req.ok){
+        throw new Error("Deletion failed")   
+      }
+      const ret = await req.json()
+      console.log(ret)
+      handleChange(ret)
+    } catch (error){
+      console.log(error)
+    }
+  }
+  snipe()
+}
+
   const catItemList = categoryItems.map((item: OrgCategoryItem) => (
     <tr key={item.item_id}>
       <td>{item.item_id}</td>
@@ -88,6 +121,7 @@ export default function CatItemsDisplay() {
       <td>{item.item_lowlimit}</td>
       <td>{item.item_highlimit}</td>
       <td><Button size="sm">Placeholder</Button></td>
+      <td><Button size="sm" onClick={() => removeItem(item.item_id)}>Remove?</Button></td>
     </tr>
   ))
 
@@ -102,6 +136,7 @@ export default function CatItemsDisplay() {
             <th>Low Price Floor</th>
             <th>High Price Limit</th>
             <th>Controls</th>
+            <th>Remove</th>
           </tr>
         </thead>
         <tbody>{catItemList}</tbody>
