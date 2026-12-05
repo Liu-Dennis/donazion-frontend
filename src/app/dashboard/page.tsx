@@ -175,70 +175,78 @@ export default function Dashboard() {
   }
 
   function handleCsv(e: ChangeEvent<HTMLInputElement>) {
-  const file = e.target.files?.[0]
-  if (!file) return
+    const file = e.target.files?.[0]
+    if (!file) return
 
-  Papa.parse<string[]>(file, {
-    header: false, // rows come back as arrays: [category, name, low, high]
-    skipEmptyLines: true,
-    complete: (parsed) => {
-      if (parsed.errors.length > 0) {
-        setMessage("Could not read CSV: " + parsed.errors[0].message)
-        return
-      }
-
-      const [, ...dataRows] = parsed.data // drop the header row
-
-      const rows: Entry[] = []
-      const errors: string[] = []
-
-      dataRows.forEach((row, i) => {
-        const line = i + 2 // line number in the file, counting the header
-        const category = row[0]?.trim()
-        const name = row[1]?.trim()
-        const lowRaw = row[2]?.trim()
-        const highRaw = row[3]?.trim()
-        const lowLimit = Number(lowRaw)
-        const highLimit = Number(highRaw)
-
-        if (!category || !name) {
-          errors.push(`Line ${line}: Missing category or name.`)
-        } else if (!lowRaw || !highRaw || isNaN(lowLimit) || isNaN(highLimit) || lowLimit < 0 || highLimit < 0) {
-          errors.push(`Line ${line}: Invalid price values.`)
-        } else if (lowLimit > highLimit) {
-          errors.push(`Line ${line}: Low price cannot be greater than high price.`)
-        } else {
-          rows.push({ category, name, lowLimit, highLimit })
+    Papa.parse<string[]>(file, {
+      header: false, // rows come back as arrays: [category, name, low, high]
+      skipEmptyLines: true,
+      complete: (parsed) => {
+        if (parsed.errors.length > 0) {
+          setMessage("Could not read CSV: " + parsed.errors[0].message)
+          return
         }
-      })
 
-      if (errors.length > 0) {
-        setMessage("Errors in CSV:\n" + errors.join("\n"))
-        return
-      }
+        const [, ...dataRows] = parsed.data // drop the header row
 
-      setEntries((prev) => [...prev, ...rows])
-      setMessage(`Added ${rows.length} items from CSV. Click Upload to save them.`)
-    },
-  })
+        const rows: Entry[] = []
+        const errors: string[] = []
 
-  e.target.value = "" // lets the same file be chosen again after fixing it
-}
+        dataRows.forEach((row, i) => {
+          const line = i + 2 // line number in the file, counting the header
+          const category = row[0]?.trim()
+          const name = row[1]?.trim()
+          const lowRaw = row[2]?.trim()
+          const highRaw = row[3]?.trim()
+          const lowLimit = Number(lowRaw)
+          const highLimit = Number(highRaw)
+
+          if (!category || !name) {
+            errors.push(`Line ${line}: Missing category or name.`)
+          } else if (!lowRaw || !highRaw || isNaN(lowLimit) || isNaN(highLimit) || lowLimit < 0 || highLimit < 0) {
+            errors.push(`Line ${line}: Invalid price values.`)
+          } else if (lowLimit > highLimit) {
+            errors.push(`Line ${line}: Low price cannot be greater than high price.`)
+          } else {
+            rows.push({ category, name, lowLimit, highLimit })
+          }
+        })
+
+        if (errors.length > 0) {
+          setMessage("Errors in CSV:\n" + errors.join("\n"))
+          return
+        }
+
+        setEntries((prev) => [...prev, ...rows])
+        setMessage(`Added ${rows.length} items from CSV. Click Upload to save them.`)
+      },
+    })
+
+    e.target.value = "" // lets the same file be chosen again after fixing it
+  }
 
   async function upload() {
-    const { tokens } = await fetchAuthSession()
-    const res = await fetch(uploadItemsAPI, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": tokens?.idToken?.toString() ?? "" },
-      body: JSON.stringify({ items: entries }),
-    })
-    const body = await res.json()
+    if (entries.length === 0) {
+      setMessage("Load a CSV file first.")
+      return
+    }
+    try {
+      const { tokens } = await fetchAuthSession()
+      const res = await fetch(uploadItemsAPI, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": tokens?.idToken?.toString() ?? "" },
+        body: JSON.stringify({ items: entries }),
+      })
+      const body = await res.json()
 
-    if (res.ok) {
-      setEntries([])
-      setMessage("Uploaded")
-    } else {
-      setMessage(body.error)
+      if (res.ok) {
+        setEntries([])
+        setMessage("Uploaded")
+      } else {
+        setMessage(body.error)
+      }
+    }catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e))
     }
   }
 
