@@ -14,6 +14,7 @@ type InventoryInfo = {
 
 
 const listInventoryAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcListInventory`
+const addWishlistAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/addWishListItem` //JW
 
 export default function dc_listinventory() {
 
@@ -37,6 +38,10 @@ export default function dc_listinventory() {
     const [currentOffset, setCurrentOffset] = useState(0)
 
     const [redraw , setRedraw] = useState(0)
+
+    //JW
+    const [wishItemName, setWishItemName] = useState("")
+    const [wishlistMessage, setWishlistMessage] = useState("")
     async function listInventoryCall(){
           try {
             
@@ -60,7 +65,9 @@ export default function dc_listinventory() {
             const body = await res.json()
     
             if(res.status == 400){
-              throw new Error(body.error ?? "Invalid Authentication")
+              //throw new Error(body.error ?? "Invalid Authentication - ADD WISHLIST")
+                throw new Error(typeof body === "string" ? body : (body.error ?? JSON.stringify(body)))//for testing
+
             }
     
             if(!res.ok){
@@ -71,7 +78,42 @@ export default function dc_listinventory() {
             setError(e instanceof Error ? e.message : String(e))
           } 
         }
+    
+    async function addWishlistCall(itemName: string){//JW
+        try {
+            const { tokens } = await fetchAuthSession()
+            const idToken = tokens?.idToken?.toString()
+            const accessToken = tokens?.accessToken?.toString()
 
+            if(!idToken) throw new Error("No ID token in session")        
+            if (!accessToken) throw new Error("No token in session")
+    
+            const userId = tokens?.idToken?.payload.sub as string
+
+            const res = await fetch(addWishlistAPI, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": idToken},
+              body: JSON.stringify( {userId, itemName} )
+            })
+            const body = await res.json()
+
+            if(res.status == 400){
+              throw new Error(body.error ?? "Invalid Authentication")
+            }
+
+            if(!res.ok){
+              throw new Error(`API Error ${res.status}: ${JSON.stringify(body)}`)
+            }
+            setWishlistMessage(`Item ${itemName} added to wishlist`)
+            setWishItemName("")
+
+            } catch (e) {
+            setWishlistMessage(e instanceof Error ? e.message : String(e))
+            }
+        }
+        
     
     useEffect(() =>  {
         if(authStatus !== "authenticated") return
@@ -96,6 +138,7 @@ export default function dc_listinventory() {
         setDisplayCount(25)
         setCurrentOffset(0)
       }
+      
 
     return (
         <div>
@@ -140,6 +183,14 @@ export default function dc_listinventory() {
             )}
             <p><button onClick={decreasePagination}>Prev. Page</button>
             <button onClick={increasePagination}>Next Page</button></p>
+            {/* add wishlsit item */}
+            <h2>Add item to wishlist</h2>
+            <input placeholder="Item name" value={wishItemName} onChange={(e) => setWishItemName(e.target.value)} />
+            <button onClick={() => addWishlistCall(wishItemName)}>Add to Wishlist</button>
+            <p>{wishlistMessage}</p>
+            <p>Note: Wishlist items are not stored in the inventory, they are just a list of items you wish to have</p>
+            
+
             <li><Link href="/dashboard">Return to Dashboard</Link></li>
         </div>
     )
