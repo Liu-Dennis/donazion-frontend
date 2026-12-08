@@ -1,6 +1,6 @@
 "use client"
 import { fetchAuthSession } from "aws-amplify/auth"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Button, Col, Row } from "react-bootstrap"
 import Table from "react-bootstrap/Table"
 import Form from "react-bootstrap/Form"
@@ -28,56 +28,57 @@ export default function CatItemsDisplay() {
   const [categoryItems, setCategoryItems] = useState<OrgCategoryItem[]>([])
   const [selected, setSelected] = useState<number | undefined>(undefined)
 
-  useEffect(() => {
-    const fetchCat = async () => {
-      try {
-        const { tokens } = await fetchAuthSession()
-        const idToken = tokens?.idToken?.toString()
-        if (!idToken) throw new Error("No ID token in session.")
+  const apiGet = async (url: string) => {
+    const { tokens } = await fetchAuthSession()
+    const idToken = tokens?.idToken?.toString()
+    if (!idToken) throw new Error("No ID token in session.")
 
-        const res = await fetch(ListCatAPI, {
-          method: "GET",
-          headers: {
-            Authorization: idToken,
-          },
-        })
-        if (!res.ok) throw new Error("Unable to fetch content.")
+    const res = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: idToken,
+      },
+    })
 
-        const body = await res.json()
-        setCategory(body.donationCenters)
-      } catch (error) {
-        console.log(error)
-      }
+    if (!res.ok) throw new Error("Unable to fetch content.")
+
+    return await res.json()
+  }
+
+  const fetchCategory = useCallback(async () => {
+    try {
+      const res = await apiGet(ListCatAPI)
+      setCategory(res.donationCenters)
+    } catch (error) {
+      console.log(error)
     }
-    fetchCat()
   }, [])
 
-  useEffect(() => {
-    const fetchCatItems = async () => {
-      try {
-        const { tokens } = await fetchAuthSession()
-        const idToken = tokens?.idToken?.toString()
-        if (!idToken) throw new Error("No ID token in session.")
+  const fetchCategoryItems = useCallback(async () => {
+    if (!selected) return
 
-        const res = await fetch(`${ListCatItemsAPI}?cat_id=${selected}`, {
-          method: "GET",
-          headers: {
-            Authorization: idToken,
-          },
-        })
-        if (!res.ok) throw new Error("Unable to fetch content.")
-
-        const body = await res.json()
-        setCategoryItems(body.categoryItems)
-      } catch (error) {
-        console.log(error)
-      }
-    }
-
-    if (selected) {
-      fetchCatItems()
+    try {
+      const res = await apiGet(`${ListCatItemsAPI}?cat_id=${selected}`)
+      setCategoryItems(res.categoryItems)
+    } catch (error) {
+      console.log(error)
     }
   }, [selected])
+
+  useEffect(() => {
+    // eslint-disable-next-line
+    fetchCategory()
+  }, [fetchCategory])
+
+  useEffect(() => {
+    // eslint-disable-next-line
+    fetchCategoryItems()
+  }, [selected, fetchCategoryItems])
+
+  const refresh = () => {
+    fetchCategory()
+    fetchCategoryItems()
+  }
 
   const handleChange = (value: number) => {
     setSelected(value)
@@ -110,6 +111,11 @@ export default function CatItemsDisplay() {
         </Col>
         <Col xs="auto">
           <Button className="mb-2"> Upload Category Items </Button>
+        </Col>
+        <Col xs="auto">
+          <Button disabled={!selected} onClick={() => refresh()}>
+            Refresh
+          </Button>
         </Col>
       </Row>
       {selected ? (
