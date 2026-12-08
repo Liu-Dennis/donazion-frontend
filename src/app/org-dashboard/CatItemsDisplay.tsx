@@ -1,9 +1,8 @@
 "use client"
 import { fetchAuthSession } from "aws-amplify/auth"
-import React, { useEffect, useState } from "react"
-import { Button } from "react-bootstrap"
+import { useCallback, useEffect, useState } from "react"
+import { Button, Col, Row } from "react-bootstrap"
 import Table from "react-bootstrap/Table"
-// import { Container } from "react-bootstrap"
 import Form from "react-bootstrap/Form"
 
 // const ListDCAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListDC`
@@ -12,6 +11,7 @@ const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems
 // const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgAddCat`
 const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
 const removeCatItemAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCatItem`
+// const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
 
 interface OrgCategoryItem {
   item_id: number
@@ -26,63 +26,66 @@ interface OrgCategory {
 }
 
 export default function CatItemsDisplay() {
-  const [redraw, setRedraw] = React.useState(0)
   const [category, setCategory] = useState<OrgCategory[]>([])
   const [categoryItems, setCategoryItems] = useState<OrgCategoryItem[]>([])
+  const [selected, setSelected] = useState<number | undefined>(undefined)
 
-  useEffect(() => {
-    const fetchCat = async () => {
-      try {
-        const { tokens } = await fetchAuthSession()
-        const idToken = tokens?.idToken?.toString()
-        if (!idToken) throw new Error("No ID token in session.")
+  const apiGet = async (url: string) => {
+    const { tokens } = await fetchAuthSession()
+    const idToken = tokens?.idToken?.toString()
+    if (!idToken) throw new Error("No ID token in session.")
 
-        const res = await fetch(ListCatAPI, {
-          method: "GET",
-          headers: {
-            Authorization: idToken,
-          },
-        })
-        if (!res.ok) throw new Error("Unable to fetch content.")
+    const res = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: idToken,
+      },
+    })
 
-        const body = await res.json()
-        setCategory(body.donationCenters)
-      } catch (error) {
-        console.log(error)
-      }
-    }
-    fetchCat()
-  }, [])
+    if (!res.ok) throw new Error("Unable to fetch content.")
 
-  const handleChange = (value: number) => {
-    const fetchCatItems = async () => {
-      try {
-        const { tokens } = await fetchAuthSession()
-        const idToken = tokens?.idToken?.toString()
-        if (!idToken) throw new Error("No ID token in session.")
-
-        const res = await fetch(ListCatItemsAPI, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: idToken,
-          },
-          body: JSON.stringify({
-            cat_id: value,
-          }),
-        })
-        if (!res.ok) throw new Error("Unable to fetch content.")
-
-        const body = await res.json()
-        setCategoryItems(body.categoryItems)
-      } catch (error) {
-        console.log(error)
-      }
-    }
-    fetchCatItems()
+    return await res.json()
   }
 
-  const removeItem = (item_id: number) => {
+  const fetchCategory = useCallback(async () => {
+    try {
+      const res = await apiGet(ListCatAPI)
+      setCategory(res.donationCenters)
+    } catch (error) {
+      console.log(error)
+    }
+  }, [])
+
+  const fetchCategoryItems = useCallback(async () => {
+    if (!selected) return
+
+    try {
+      const res = await apiGet(`${ListCatItemsAPI}?cat_id=${selected}`)
+      setCategoryItems(res.categoryItems)
+    } catch (error) {
+      console.log(error)
+    }
+  }, [selected])
+
+  useEffect(() => {
+    // eslint-disable-next-line
+    fetchCategory()
+  }, [fetchCategory])
+
+  useEffect(() => {
+    // eslint-disable-next-line
+    fetchCategoryItems()
+  }, [selected, fetchCategoryItems])
+
+  const refresh = () => {
+    fetchCategory()
+    fetchCategoryItems()
+  }
+
+  const handleChange = (value: number) => {
+    setSelected(value)
+  }
+    const removeItem = (item_id: number) => {
     const snipe = async () => {
       try {
         const { tokens } = await fetchAuthSession()
@@ -135,19 +138,38 @@ export default function CatItemsDisplay() {
 
   return (
     <>
-      <CategoryForm handleChange={handleChange} category={category} />
-      <Table striped bordered hover size="sm">
-        <thead>
-          <tr>
-            <th>ID #</th>
-            <th>Name</th>
-            <th>Low Price Floor</th>
-            <th>High Price Limit</th>
-            <th>Controls</th>
-          </tr>
-        </thead>
-        <tbody>{catItemList}</tbody>
-      </Table>
+      <Row>
+        <Col>
+          <CategoryForm handleChange={handleChange} category={category} />
+        </Col>
+        <Col xs="auto">
+          <Button className="mb-2"> Upload Category Items </Button>
+        </Col>
+        <Col xs="auto">
+          <Button disabled={!selected} onClick={() => refresh()}>
+            Refresh
+          </Button>
+        </Col>
+      </Row>
+      {selected ? (
+        <>
+          <Table striped bordered hover size="sm">
+            <thead>
+              <tr>
+                <th>ID #</th>
+                <th>Name</th>
+                <th>Low Price Floor</th>
+                <th>High Price Limit</th>
+                <th>Controls</th>
+              </tr>
+            </thead>
+            <tbody>{catItemList}</tbody>
+          </Table>
+          {catItemList.length === 0 && "There are no items in this category"}
+        </>
+      ) : (
+        "Select a category to view items"
+      )}
     </>
   )
 }
@@ -163,9 +185,10 @@ function CategoryForm({
     <Form.Select
       onChange={(e) => handleChange(Number(e.target.value))}
       defaultValue=""
+      className="mb-2"
     >
       <option value="" disabled>
-        Select a category
+        Select a category...
       </option>
       {category.map((item) => (
         <option key={item.cat_id} value={item.cat_id}>

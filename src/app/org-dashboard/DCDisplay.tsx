@@ -27,8 +27,9 @@ export default function DCDisplay() {
     [],
   )
 
-  const [offset, setOffset] = useState(0)
   const [hasMore, setHasMore] = useState(false)
+  const [page, setPage] = useState(0)
+  const PAGE_SIZE = 10
 
   useEffect(() => {
     const fetchContent = async () => {
@@ -37,14 +38,15 @@ export default function DCDisplay() {
         const idToken = tokens?.idToken?.toString()
         if (!idToken) throw new Error("No ID token in session.")
 
-        const res = await fetch(ListDCAPI, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: idToken,
+        const res = await fetch(
+          `${ListDCAPI}?limit=${PAGE_SIZE}&offset=${PAGE_SIZE * page}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: idToken,
+            },
           },
-          body: JSON.stringify({ limit: 10, offset: offset }),
-        })
+        )
         if (!res.ok) throw new Error("Unable to fetch content.")
 
         const body = await res.json()
@@ -55,7 +57,7 @@ export default function DCDisplay() {
       }
     }
     fetchContent()
-  }, [offset])
+  }, [page])
 
   const list = donationCenters.map((item: OrgDonationCenter) => (
     <tr key={item.dc_id}>
@@ -67,26 +69,34 @@ export default function DCDisplay() {
       <td>{item.dc_latitude}</td>
       <td>{item.dc_longitude}</td>
       <td>{item.dc_qty}</td>
-      <td>{item.dc_val}</td>
+      <td>${item.dc_val}</td>
     </tr>
   ))
 
   return (
-    <Table striped bordered hover size="sm">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Address</th>
-          <th>City</th>
-          <th>State</th>
-          <th>Zipcode</th>
-          <th>Longitude</th>
-          <th>Latitude</th>
-          <th>Total items</th>
-          <th>Total Value</th>
-        </tr>
-      </thead>
-      <tbody>{list}</tbody>
-    </Table>
+    <>
+      <Table striped bordered hover size="sm">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Address</th>
+            <th>City</th>
+            <th>State</th>
+            <th>Zipcode</th>
+            <th>Longitude</th>
+            <th>Latitude</th>
+            <th>Total items</th>
+            <th>Total Value</th>
+          </tr>
+        </thead>
+        <tbody>{list}</tbody>
+      </Table>
+      <Button onClick={() => setPage((prev) => prev - 1)} disabled={page <= 0}>
+        Prev
+      </Button>
+      <Button onClick={() => setPage((prev) => prev + 1)} disabled={!hasMore}>
+        Next
+      </Button>
+    </>
   )
 }
