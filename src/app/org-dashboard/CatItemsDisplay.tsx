@@ -1,13 +1,14 @@
 "use client"
 import { fetchAuthSession } from "aws-amplify/auth"
 import { useEffect, useState } from "react"
-import { Button, Col, Row } from "react-bootstrap"
+import { Button, Col, Row, Modal, ModalHeader } from "react-bootstrap"
 import Table from "react-bootstrap/Table"
 import Form from "react-bootstrap/Form"
 
 // const ListDCAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListDC`
 const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
 const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems`
+const EditCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/editCategoryItem`
 // const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgAddCat`
 // const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
 
@@ -27,6 +28,29 @@ export default function CatItemsDisplay() {
   const [category, setCategory] = useState<OrgCategory[]>([])
   const [categoryItems, setCategoryItems] = useState<OrgCategoryItem[]>([])
   const [selected, setSelected] = useState<number | undefined>(undefined)
+  const [refreshDisplay, setRefreshDisplay] = useState<number>(0)//dummy variable to refresh the list of items whenever you complete a transaction
+
+
+  /**
+   * Variables for Edit Category item
+  */
+  const [show, setShow] = useState<number | null>(null);
+  const handleClose = () => setShow(null);
+  const handleShow = (id: number) => setShow(id);
+  
+  const [newName, setNewName] = useState("")
+  const [newHigh, setNewHigh] = useState("")
+  const [newLow, setNewLow] = useState("")
+
+  const editingItem = categoryItems.find(
+    (item: OrgCategoryItem) => item.item_id === show
+  )
+
+  useEffect(() => {
+    setNewHigh("")
+    setNewLow("")
+    setNewName("")
+  }, [show])
 
   useEffect(() => {
     const fetchCat = async () => {
@@ -77,7 +101,61 @@ export default function CatItemsDisplay() {
     if (selected) {
       fetchCatItems()
     }
-  }, [selected])
+  }, [selected, refreshDisplay])
+
+  /**
+   * Helper Function for Edit Cateogry Item
+   * theoretically should never be called if editing item is null but should probably ceck for that anyway
+  */
+  async function handleSubmit() {
+    console.log("submitting: " + editingItem?.item_name)
+    
+    if(!editingItem){
+      console.log("editing item is undefined " + editingItem)
+      return
+    }
+    const editCatItem = async () => {
+      try{
+        const { tokens } = await fetchAuthSession()
+        const idToken = tokens?.idToken?.toString()
+        if(idToken == null) throw new Error("No ID token in session.")
+
+        const nName = newName ||  editingItem?.item_name
+        //console.log(nName)
+        const nHigh = newHigh !== "" ? Number(newHigh) : editingItem?.item_highlimit
+        //console.log(nHigh)
+        const nLow  =  newLow !== "" ? Number(newLow) : editingItem?.item_lowlimit
+        //console.log(nLow)
+        
+        //there is def a smarter way to do this but idc
+        const newItemToEdit: OrgCategoryItem = {
+          item_id: editingItem.item_id,
+          item_name: nName,
+          item_highlimit: nHigh,
+          item_lowlimit: nLow
+        }
+
+        const res = await fetch(EditCatItemsAPI, {
+          method: "POST",
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: idToken
+          },
+          body: JSON.stringify(newItemToEdit)
+        })
+
+        if(!res.ok){
+          throw new Error("Unable to fetch content.")
+        }
+        //Automatically updates the table by calling the function to refresh the list
+      } catch (error){
+        console.log(error)
+      }
+    }
+    await editCatItem()
+    handleClose()
+    setRefreshDisplay(refreshDisplay + 1)
+  }
 
   const handleChange = (value: number) => {
     setSelected(value)
@@ -97,7 +175,9 @@ export default function CatItemsDisplay() {
         >
           Delete
         </Button>
-        <Button size="sm">Placeholder</Button>
+        <Button size="sm" onClick={() => handleShow(item.item_id)}>
+          Edit Item
+        </Button>
       </td>
     </tr>
   ))
@@ -127,6 +207,37 @@ export default function CatItemsDisplay() {
             <tbody>{catItemList}</tbody>
           </Table>
           {catItemList.length === 0 && "There are no items in this category"}
+          <Modal show = {show !== null} onHide = {handleClose}>
+      <Modal.Header closeButton>
+        <Modal.Title>Edit {editingItem?.item_name}</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        <p>Please Fill in ALL of the inputs</p>
+        <p>New Name: </p><input id="newName" 
+        value={newName} 
+        onChange={(e) => setNewName(e.target.value)} 
+        placeholder={editingItem?.item_name}></input>< br/>
+        <p>New Price Floor: </p><input 
+        id="newLow" 
+        type="number" 
+        value={newLow} 
+        onChange={(e) => setNewLow(e.target.value)} placeholder={editingItem?.item_lowlimit.toString()}></input>< br/>
+        <p>New Price Ceiling: </p><input 
+        id="newHigh" 
+        type="number" 
+        value={newHigh} 
+        onChange={(e) => setNewHigh(e.target.value)}
+        placeholder={editingItem?.item_highlimit.toString()}></input>
+      </Modal.Body>
+      <Modal.Footer>
+        <Button variant="secondary" onClick={handleClose}>
+          Close
+        </Button>
+          <Button variant="submit" onClick={handleSubmit}>
+            Submit Changes
+          </Button>
+        </Modal.Footer>
+      </Modal>
         </>
       ) : (
         "Select a category to view items"
@@ -143,6 +254,7 @@ function CategoryForm({
   category: OrgCategory[]
 }) {
   return (
+    <>
     <Form.Select
       onChange={(e) => handleChange(Number(e.target.value))}
       defaultValue=""
@@ -157,5 +269,6 @@ function CategoryForm({
         </option>
       ))}
     </Form.Select>
+    </>
   )
 }
