@@ -5,14 +5,13 @@ import { Button } from "react-bootstrap"
 import Table from "react-bootstrap/Table"
 // import { Container } from "react-bootstrap"
 import Form from "react-bootstrap/Form"
-import { Inter_Tight } from "next/font/google"
 
 // const ListDCAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListDC`
 const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
 const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems`
 // const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgAddCat`
 const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
-const removeCatItemAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/removeCategoryItem`
+const removeCatItemAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCatItem`
 
 interface OrgCategoryItem {
   item_id: number
@@ -86,33 +85,35 @@ export default function CatItemsDisplay() {
   const removeItem = (item_id: number) => {
     const snipe = async () => {
       try {
-          const { tokens } = await fetchAuthSession()
-          const idToken = tokens?.idToken?.toString()
-          if (!idToken) throw new Error("No ID token in session.")
+        const { tokens } = await fetchAuthSession()
+        const idToken = tokens?.idToken?.toString()
+        if (!idToken) throw new Error("No ID token in session.")
 
         const req = await fetch(removeCatItemAPI, {
           method: "POST",
           headers: {
-            "Content-Type" : "application/json",
+            "Content-Type": "application/json",
             Authorization: idToken,
           },
           body: JSON.stringify({
-            item_id : item_id
+            item_id: item_id,
           }),
         })
 
-      if (!req.ok){
-        throw new Error("Deletion failed")   
+        if (!req.ok) {
+          throw new Error("Deletion failed")
+        }
+        const ret = await req.json()
+
+        setCategoryItems((prev) =>
+          prev.filter((item) => item.item_id !== ret.item_id),
+        )
+      } catch (error) {
+        console.log(error)
       }
-      const ret = await req.json()
-      console.log(ret)
-      handleChange(ret)
-    } catch (error){
-      console.log(error)
     }
+    snipe()
   }
-  snipe()
-}
 
   const catItemList = categoryItems.map((item: OrgCategoryItem) => (
     <tr key={item.item_id}>
@@ -120,8 +121,15 @@ export default function CatItemsDisplay() {
       <td>{item.item_name}</td>
       <td>{item.item_lowlimit}</td>
       <td>{item.item_highlimit}</td>
-      <td><Button size="sm">Placeholder</Button></td>
-      <td><Button size="sm" onClick={() => removeItem(item.item_id)}>Remove?</Button></td>
+      <td>
+        <Button
+          size="sm"
+          variant="danger"
+          onClick={() => removeItem(item.item_id)}
+        >
+          Remove
+        </Button>
+      </td>
     </tr>
   ))
 
@@ -136,7 +144,6 @@ export default function CatItemsDisplay() {
             <th>Low Price Floor</th>
             <th>High Price Limit</th>
             <th>Controls</th>
-            <th>Remove</th>
           </tr>
         </thead>
         <tbody>{catItemList}</tbody>
