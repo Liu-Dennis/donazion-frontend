@@ -9,6 +9,8 @@ import Form from "react-bootstrap/Form"
 const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
 const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems`
 // const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgAddCat`
+const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
+const removeCatItemAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCatItem`
 // const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
 
 interface OrgCategoryItem {
@@ -83,6 +85,38 @@ export default function CatItemsDisplay() {
   const handleChange = (value: number) => {
     setSelected(value)
   }
+    const removeItem = (item_id: number) => {
+    const snipe = async () => {
+      try {
+        const { tokens } = await fetchAuthSession()
+        const idToken = tokens?.idToken?.toString()
+        if (!idToken) throw new Error("No ID token in session.")
+
+        const req = await fetch(removeCatItemAPI, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: idToken,
+          },
+          body: JSON.stringify({
+            item_id: item_id,
+          }),
+        })
+
+        if (!req.ok) {
+          throw new Error("Deletion failed")
+        }
+        const ret = await req.json()
+
+        setCategoryItems((prev) =>
+          prev.filter((item) => item.item_id !== ret.item_id),
+        )
+      } catch (error) {
+        console.log(error)
+      }
+    }
+    snipe()
+  }
 
   const catItemList = categoryItems.map((item: OrgCategoryItem) => (
     <tr key={item.item_id}>
@@ -92,13 +126,12 @@ export default function CatItemsDisplay() {
       <td>{item.item_highlimit}</td>
       <td>
         <Button
-          onClick={() => console.log("Delete!")}
-          variant="danger"
           size="sm"
+          variant="danger"
+          onClick={() => removeItem(item.item_id)}
         >
-          Delete
+          Remove
         </Button>
-        <Button size="sm">Placeholder</Button>
       </td>
     </tr>
   ))
