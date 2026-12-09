@@ -5,11 +5,23 @@ import { Button, Col, Row } from "react-bootstrap"
 import Table from "react-bootstrap/Table"
 import Form from "react-bootstrap/Form"
 
+import Papa from "papaparse"//for Upload
+import type { ChangeEvent } from "react" //used by Upload
+
+
+
 // const ListDCAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListDC`
 const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
 const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems`
 // const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgAddCat`
 // const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
+//JW
+const uploadItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/uploadCategoryItem`
+
+type Entry = { category: string; name: string; highLimit: number; lowLimit: number }
+const blank = { category: "", name: "", highLimit: "", lowLimit: "" } //end JW
+
+
 
 interface OrgCategoryItem {
   item_id: number
@@ -87,6 +99,112 @@ export default function CatItemsDisplay() {
     setSelected(value)
   }
 
+  //JW Code
+
+  const [form, setForm] = useState(blank)
+  const [entries, setEntries] = useState<Entry[]>([])
+  const [message, setMessage] = useState("")
+
+  //helper function for addCategoryItem
+  // Bind an input to one field of the form
+  const field = (key: keyof typeof blank) => ({
+    value: form[key],
+    onChange: (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }),
+  })
+
+  //Helper function for addCategoryItem use case
+  //Interprets button input and sends API request
+  function add() {
+    const highLimit = Number(form.highLimit)
+    const lowLimit = Number(form.lowLimit)
+
+    // Only accept prices of 0 or more (blank fields count as 0 in Number(), so check them too)
+    if (form.highLimit === "" || form.lowLimit === "" || !(highLimit >= 0) || !(lowLimit >= 0)) {
+      setMessage("Prices must be 0 or more.")
+      return
+    }
+
+    setEntries([...entries, { ...form, highLimit, lowLimit }])
+    setForm(blank)
+    setMessage("")
+  }
+
+  function handleCsv(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    Papa.parse<string[]>(file, {
+      header: false, // rows come back as arrays: [category, name, low, high]
+      skipEmptyLines: true,
+      complete: (parsed) => {
+        if (parsed.errors.length > 0) {
+          setMessage("Could not read CSV: " + parsed.errors[0].message)
+          return
+        }
+
+        const [, ...dataRows] = parsed.data // drop the header row
+
+        const rows: Entry[] = []
+        const errors: string[] = []
+
+        dataRows.forEach((row, i) => {
+          const line = i + 2 // line number in the file, counting the header
+          const category = row[0]?.trim()
+          const name = row[1]?.trim()
+          const lowRaw = row[2]?.trim()
+          const highRaw = row[3]?.trim()
+          const lowLimit = Number(lowRaw)
+          const highLimit = Number(highRaw)
+
+          if (!category || !name) {
+            errors.push(`Line ${line}: Missing category or name.`)
+          } else if (!lowRaw || !highRaw || isNaN(lowLimit) || isNaN(highLimit) || lowLimit < 0 || highLimit < 0) {
+            errors.push(`Line ${line}: Invalid price values.`)
+          } else if (lowLimit > highLimit) {
+            errors.push(`Line ${line}: Low price cannot be greater than high price.`)
+          } else {
+            rows.push({ category, name, lowLimit, highLimit })
+          }
+        })
+
+        if (errors.length > 0) {
+          setMessage("Errors in CSV:\n" + errors.join("\n"))
+          return
+        }
+
+        setEntries((prev) => [...prev, ...rows])
+        setMessage(`Added ${rows.length} items from CSV. Click Upload to save them.`)
+      },
+    })
+
+    e.target.value = "" // lets the same file be chosen again after fixing it
+  }
+
+  async function upload() {
+    if (entries.length === 0) {
+      setMessage("Load a CSV file first.")
+      return
+    }
+    try {
+      const { tokens } = await fetchAuthSession()
+      const res = await fetch(uploadItemsAPI, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": tokens?.idToken?.toString() ?? "" },
+        body: JSON.stringify({ items: entries }),
+      })
+      const body = await res.json()
+
+      if (res.ok) {
+        setEntries([])
+        setMessage("Uploaded")
+      } else {
+        setMessage(body.error)
+      }
+    }catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e))
+    }
+  } // end JW code
+
   const catItemList = categoryItems.map((item: OrgCategoryItem) => (
     <tr key={item.item_id}>
       <td>{item.item_id}</td>
@@ -113,7 +231,30 @@ export default function CatItemsDisplay() {
           <CategoryForm handleChange={handleChange} category={category} />
         </Col>
         <Col xs="auto">
-          <Button className="mb-2"> Upload Category Items </Button>
+          {/* JW */}
+          <Form.Control
+            type="file"
+            accept=".csv"
+            onChange={handleCsv}
+            className="mb-2"
+          />
+          {/* <input type ="file" accept=".csv" onChange={handleCsv} /> */}
+          <Button 
+            onClick={upload}
+            className="mb-2"> 
+            Upload Category Items 
+          </Button>
+          <ul>
+            {entries.map((e, i) => (
+              <li key={i}>{e.category}, {e.name}, high {e.highLimit}, low {e.lowLimit}</li>
+            ))}
+          </ul>
+          {/* <button onClick={upload}>Upload</button> */}
+          <p>{message}</p>
+          <Button variant="outline-secondary" onClick={() => { setEntries([]); setMessage("") }}>
+          Clear 
+          </Button>
+          {/* JW */}
         </Col>
       </Row>
       {selected ? (
