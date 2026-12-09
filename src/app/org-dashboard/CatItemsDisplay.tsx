@@ -50,6 +50,10 @@ export default function CatItemsDisplay() {
     (item: OrgCategoryItem) => item.item_id === show,
   )
 
+
+  /**
+   * API calls for Display Category Items
+  */
   const apiGet = async (url: string) => {
     const { tokens } = await fetchAuthSession()
     const idToken = tokens?.idToken?.toString()
@@ -105,6 +109,10 @@ export default function CatItemsDisplay() {
   const handleChange = (value: number) => {
     setSelected(value)
   }
+
+  /**
+   * API call for Remove Category Item
+  */
   const removeItem = (item_id: number) => {
     const snipe = async () => {
       try {
@@ -157,14 +165,9 @@ export default function CatItemsDisplay() {
         if (idToken == null) throw new Error("No ID token in session.")
 
         const nName = newName || editingItem?.item_name
-        //console.log(nName)
-        const nHigh =
-          newHigh !== "" ? Number(newHigh) : editingItem?.item_highlimit
-        //console.log(nHigh)
+        const nHigh = newHigh !== "" ? Number(newHigh) : editingItem?.item_highlimit
         const nLow = newLow !== "" ? Number(newLow) : editingItem?.item_lowlimit
-        //console.log(nLow)
 
-        //there is def a smarter way to do this but idc
         const newItemToEdit: OrgCategoryItem = {
           item_id: editingItem.item_id,
           item_name: nName,
@@ -195,6 +198,9 @@ export default function CatItemsDisplay() {
   }
 
   //JW Code
+  /**
+   * Helper function to handle reading a CSV file when uploading mass category items
+  */
   const [entries, setEntries] = useState<Entry[]>([])
   const [message, setMessage] = useState("")
 
@@ -260,6 +266,9 @@ export default function CatItemsDisplay() {
     e.target.value = "" // lets the same file be chosen again after fixing it
   }
 
+  /**
+   * API Call for Upload Category Items
+  */
   async function upload() {
     if (entries.length === 0) {
       setMessage("Load a CSV file first.")
@@ -288,8 +297,10 @@ export default function CatItemsDisplay() {
     }
     refresh()
     setShowUpload(false)
-  } // end JW code
+  }
 
+
+  //This variable stores the HTML formatting for the display page
   const catItemList = categoryItems.map((item: OrgCategoryItem) => (
     <tr key={item.item_id}>
       <td>{item.item_id}</td>
@@ -316,6 +327,8 @@ export default function CatItemsDisplay() {
     </tr>
   ))
 
+
+  //popup for uploading
   const uploadModal = (
     <Modal
       show={showUpload}
@@ -359,40 +372,11 @@ export default function CatItemsDisplay() {
     </Modal>
   )
 
-  return (
-    <>
-      <Row>
-        <Col>
-          <CategoryForm handleChange={handleChange} category={category} />
-        </Col>
-        <Col xs="auto">
-          <Button onClick={() => setShowUpload(true)} className="mb-2">
-            Upload Category Items
-          </Button>
-        </Col>
-        <Col xs="auto">
-          <Button disabled={!selected} onClick={() => refresh()}>
-            Refresh
-          </Button>
-        </Col>
-      </Row>
-      {selected ? (
-        <>
-          <Table striped bordered hover size="sm">
-            <thead>
-              <tr>
-                <th>ID #</th>
-                <th>Name</th>
-                <th>Low Price Floor</th>
-                <th>High Price Limit</th>
-                <th>Controls</th>
-              </tr>
-            </thead>
-            <tbody>{catItemList}</tbody>
-          </Table>
-          {catItemList.length === 0 && "There are no items in this category"}
-
-          <Modal show={show !== undefined} onHide={handleClose}>
+  const editModal = (
+      <Modal 
+        show={show !== undefined} 
+        onHide={handleClose}
+      >
             <Modal.Header closeButton>
               <Modal.Title>Edit {editingItem?.item_name}</Modal.Title>
             </Modal.Header>
@@ -433,6 +417,42 @@ export default function CatItemsDisplay() {
               </Button>
             </Modal.Footer>
           </Modal>
+    )
+
+  return (
+    <>
+      <Row>
+        <Col>
+          <CategoryForm handleChange={handleChange} category={category} />
+        </Col>
+        <Col xs="auto">
+          <Button onClick={() => setShowUpload(true)} className="mb-2">
+            Upload Category Items
+          </Button>
+        </Col>
+        <Col xs="auto">
+          <Button disabled={!selected} onClick={() => refresh()}>
+            Refresh
+          </Button>
+        </Col>
+      </Row>
+      {selected ? (
+        <>
+          <Table striped bordered hover size="sm">
+            <thead>
+              <tr>
+                <th>ID #</th>
+                <th>Name</th>
+                <th>Low Price Floor</th>
+                <th>High Price Limit</th>
+                <th>Controls</th>
+              </tr>
+            </thead>
+            <tbody>{catItemList}</tbody>
+          </Table>
+          {catItemList.length === 0 && "There are no items in this category"}
+          {editModal}
+          
         </>
       ) : (
         "Select a category to view items"
