@@ -13,6 +13,7 @@ const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
 interface OrgCategory {
   cat_name: string
   cat_id: number
+  cat_qty: number
 }
 
 export default function CatDisplay() {
@@ -93,6 +94,7 @@ export default function CatDisplay() {
 
       const body = await res.json()
       const newCategory = body.addCategory
+      newCategory.cat_qty = 0
 
       if (res.ok) {
         console.log(newCategory)
@@ -107,6 +109,7 @@ export default function CatDisplay() {
     <tr key={item.cat_id}>
       <td>{item.cat_id}</td>
       <td>{item.cat_name}</td>
+      <td>{item.cat_qty}</td>
       <td>
         <Button
           onClick={() => handleDelete(item.cat_id)}
@@ -142,6 +145,7 @@ export default function CatDisplay() {
           <tr>
             <th>ID #</th>
             <th>Name</th>
+            <th>Category Item Count</th>
             <th>Controls</th>
           </tr>
         </thead>
