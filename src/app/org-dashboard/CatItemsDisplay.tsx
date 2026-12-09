@@ -291,6 +291,8 @@ export default function CatItemsDisplay() {
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e))
     }
+    refresh()
+    setShowUpload(false)
   } // end JW code
 
   const catItemList = categoryItems.map((item: OrgCategoryItem) => (
