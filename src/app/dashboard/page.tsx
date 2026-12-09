@@ -170,7 +170,7 @@ export default function Dashboard() {
       </div>
       <div>
         <p>Do Not Delete Unless Sure</p>
-        <button onClick={() => (true)} style={{color:'black', backgroundColor:'red',}}>DELETE</button>
+        <button onClick={() => (deleteDC)} style={{color:'black', backgroundColor:'red',}}>DELETE</button>
         <div id = "Delete Confirmation">
           
         </div>
