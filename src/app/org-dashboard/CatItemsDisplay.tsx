@@ -6,12 +6,7 @@ import Table from "react-bootstrap/Table"
 import Form from "react-bootstrap/Form"
 import Papa from "papaparse" //for Upload
 import type { ChangeEvent } from "react" //used by Upload
-
-const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
-const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems`
-const uploadItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgUploadCatItem`
-const EditCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/editCategoryItem`
-const removeCatItemAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCatItem`
+import { ListCatAPI, ListCatItemsAPI, uploadItemsAPI, EditCatItemsAPI, removeCatItemAPI } from "./shared"
 
 type Entry = {
   category: string

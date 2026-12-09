@@ -3,12 +3,7 @@ import { fetchAuthSession } from "aws-amplify/auth"
 import { useEffect, useState } from "react"
 import { Button } from "react-bootstrap"
 import Table from "react-bootstrap/Table"
-// import { Container } from "react-bootstrap"
-
-const ListDCAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListDC`
-// const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
-// const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgAddCat`
-// const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
+import { ListDCAPI } from "./shared"
 
 interface OrgDonationCenter {
   dc_id: string
