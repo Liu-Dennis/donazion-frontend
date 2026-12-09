@@ -13,7 +13,6 @@ const blank = { category: "", name: "", highLimit: "", lowLimit: "" }
 //const [isDeleteOpen, setDeleteOpen] = useState(false)
 
 const showDashAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcShowDash`
-const uploadItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/uploadCategoryItem`
 const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/addCat`
 const dcDelete = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcDelete`
 
@@ -95,9 +94,6 @@ export default function Dashboard() {
     }
   }, [authStatus, router])
 
-  const [form, setForm] = useState(blank)
-  const [entries, setEntries] = useState<Entry[]>([])
-  const [message, setMessage] = useState("")
 
   useEffect(() =>  {
     if(authStatus !== "authenticated") return
@@ -148,48 +144,6 @@ export default function Dashboard() {
   }, [authStatus]);
 
 
-  //helper function for addCategoryItem
-  // Bind an input to one field of the form
-  const field = (key: keyof typeof blank) => ({
-    value: form[key],
-    onChange: (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }),
-  })
-
-
-  //Helper function for addCategoryItem use case
-  //Interprets button input and sends API request
-  function add() {
-    const highLimit = Number(form.highLimit)
-    const lowLimit = Number(form.lowLimit)
-
-    // Only accept prices of 0 or more (blank fields count as 0 in Number(), so check them too)
-    if (form.highLimit === "" || form.lowLimit === "" || !(highLimit >= 0) || !(lowLimit >= 0)) {
-      setMessage("Prices must be 0 or more.")
-      return
-    }
-
-    setEntries([...entries, { ...form, highLimit, lowLimit }])
-    setForm(blank)
-    setMessage("")
-  }
-
-  async function upload() {
-    const { tokens } = await fetchAuthSession()
-    const res = await fetch(uploadItemsAPI, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": tokens?.idToken?.toString() ?? "" },
-      body: JSON.stringify({ items: entries }),
-    })
-    const body = await res.json()
-
-    if (res.ok) {
-      setEntries([])
-      setMessage("Uploaded")
-    } else {
-      setMessage(body.error)
-    }
-  }
-
   //Helper function for Delete DC
   async function deleteDC(){
     const { tokens } = await fetchAuthSession()
@@ -236,21 +190,6 @@ export default function Dashboard() {
       <p>Create Category</p>
       <input id= "cat_name" type="text" placeholder="Category name"/>
       <button type= "button" onClick={() => addCategoryAPI()}>Create New Category</button>
-      <p>Upload items</p>
-      <input placeholder="Category name" {...field("category")} />
-      <input placeholder="Item name" {...field("name")} />
-      <input placeholder="High price" type="number" {...field("highLimit")} />
-      <input placeholder="Low price" type="number" {...field("lowLimit")} />
-      <button onClick={add}>Add item</button>
-
-      <ul>
-        {entries.map((e, i) => (
-          <li key={i}>{e.category}, {e.name}, high {e.highLimit}, low {e.lowLimit}</li>
-        ))}
-      </ul>
-
-      <button onClick={upload}>Upload</button>
-      <p>{message}</p>
 
       <div>
         <p>Dashboard Information</p>

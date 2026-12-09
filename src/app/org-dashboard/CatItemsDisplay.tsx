@@ -4,11 +4,23 @@ import { useCallback, useEffect, useState } from "react"
 import { Button, Col, Row, Modal } from "react-bootstrap"
 import Table from "react-bootstrap/Table"
 import Form from "react-bootstrap/Form"
+import Papa from "papaparse" //for Upload
+import type { ChangeEvent } from "react" //used by Upload
 
 const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
 const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems`
+const uploadItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgUploadCatItem`
 const EditCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/editCategoryItem`
 const removeCatItemAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCatItem`
+
+type Entry = {
+  category: string
+  name: string
+  highLimit: number
+  lowLimit: number
+}
+
+const blank = { category: "", name: "", highLimit: "", lowLimit: "" }
 
 interface OrgCategoryItem {
   item_id: number
@@ -26,6 +38,7 @@ export default function CatItemsDisplay() {
   const [category, setCategory] = useState<OrgCategory[]>([])
   const [categoryItems, setCategoryItems] = useState<OrgCategoryItem[]>([])
   const [selected, setSelected] = useState<number | undefined>(undefined)
+  const [showUpload, setShowUpload] = useState<boolean>(false)
 
   /**
    * Variables for Edit Category item
@@ -186,6 +199,100 @@ export default function CatItemsDisplay() {
     handleClose()
   }
 
+  //JW Code
+  const [entries, setEntries] = useState<Entry[]>([])
+  const [message, setMessage] = useState("")
+
+  function handleCsv(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    Papa.parse<string[]>(file, {
+      header: false, // rows come back as arrays: [category, name, low, high]
+      skipEmptyLines: true,
+      complete: (parsed) => {
+        if (parsed.errors.length > 0) {
+          setMessage("Could not read CSV: " + parsed.errors[0].message)
+          return
+        }
+
+        const [, ...dataRows] = parsed.data // drop the header row
+
+        const rows: Entry[] = []
+        const errors: string[] = []
+
+        dataRows.forEach((row, i) => {
+          const line = i + 2 // line number in the file, counting the header
+          const category = row[0]?.trim()
+          const name = row[1]?.trim()
+          const lowRaw = row[2]?.trim()
+          const highRaw = row[3]?.trim()
+          const lowLimit = Number(lowRaw)
+          const highLimit = Number(highRaw)
+
+          if (!category || !name) {
+            errors.push(`Line ${line}: Missing category or name.`)
+          } else if (
+            !lowRaw ||
+            !highRaw ||
+            isNaN(lowLimit) ||
+            isNaN(highLimit) ||
+            lowLimit < 0 ||
+            highLimit < 0
+          ) {
+            errors.push(`Line ${line}: Invalid price values.`)
+          } else if (lowLimit > highLimit) {
+            errors.push(
+              `Line ${line}: Low price cannot be greater than high price.`,
+            )
+          } else {
+            rows.push({ category, name, lowLimit, highLimit })
+          }
+        })
+
+        if (errors.length > 0) {
+          setMessage("Errors in CSV:\n" + errors.join("\n"))
+          return
+        }
+
+        setEntries((prev) => [...prev, ...rows])
+        setMessage(
+          `Added ${rows.length} items from CSV. Click Upload to save them.`,
+        )
+      },
+    })
+
+    e.target.value = "" // lets the same file be chosen again after fixing it
+  }
+
+  async function upload() {
+    if (entries.length === 0) {
+      setMessage("Load a CSV file first.")
+      return
+    }
+    try {
+      const { tokens } = await fetchAuthSession()
+      const res = await fetch(uploadItemsAPI, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: tokens?.idToken?.toString() ?? "",
+        },
+        body: JSON.stringify({ items: entries }),
+      })
+      const body = await res.json()
+
+      if (res.ok) {
+        setEntries([])
+        setMessage("Uploaded")
+      } else {
+        setMessage(body.error)
+      }
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e))
+    }
+  } // end JW code
+
   const catItemList = categoryItems.map((item: OrgCategoryItem) => (
     <tr key={item.item_id}>
       <td>{item.item_id}</td>
@@ -212,6 +319,49 @@ export default function CatItemsDisplay() {
     </tr>
   ))
 
+  const uploadModal = (
+    <Modal
+      show={showUpload}
+      onHide={() => setShowUpload(false)}
+      centered
+      scrollable
+    >
+      <Modal.Header closeButton>
+        <Modal.Title>Upload Category Items</Modal.Title>
+      </Modal.Header>
+
+      <Modal.Body>
+        <Form.Control
+          type="file"
+          accept=".csv"
+          onChange={handleCsv}
+          className="mb-2"
+        />
+        <ul>
+          {entries.map((e, i) => (
+            <li key={i}>
+              {e.category}, {e.name}, high {e.highLimit}, low {e.lowLimit}
+            </li>
+          ))}
+        </ul>
+        <p>{message}</p>
+      </Modal.Body>
+
+      <Modal.Footer>
+        <Button
+          variant="outline-secondary"
+          onClick={() => {
+            setEntries([])
+            setMessage("")
+          }}
+        >
+          Clear
+        </Button>
+        <Button onClick={upload}>Upload</Button>
+      </Modal.Footer>
+    </Modal>
+  )
+
   return (
     <>
       <Row>
@@ -219,7 +369,9 @@ export default function CatItemsDisplay() {
           <CategoryForm handleChange={handleChange} category={category} />
         </Col>
         <Col xs="auto">
-          <Button className="mb-2"> Upload Category Items </Button>
+          <Button onClick={() => setShowUpload(true)} className="mb-2">
+            Upload Category Items
+          </Button>
         </Col>
         <Col xs="auto">
           <Button disabled={!selected} onClick={() => refresh()}>
@@ -288,6 +440,7 @@ export default function CatItemsDisplay() {
       ) : (
         "Select a category to view items"
       )}
+      {uploadModal}
     </>
   )
 }
