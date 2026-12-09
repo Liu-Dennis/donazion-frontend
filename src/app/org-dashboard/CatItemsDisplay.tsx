@@ -1,27 +1,22 @@
 "use client"
 import { fetchAuthSession } from "aws-amplify/auth"
 import { useEffect, useState } from "react"
-import { Button, Col, Row } from "react-bootstrap"
+import { Button, Col, Modal, Row } from "react-bootstrap"
 import Table from "react-bootstrap/Table"
 import Form from "react-bootstrap/Form"
-
-import Papa from "papaparse"//for Upload
+import Papa from "papaparse" //for Upload
 import type { ChangeEvent } from "react" //used by Upload
 
-
-
-// const ListDCAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListDC`
 const ListCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCat`
 const ListCatItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgListCatItems`
-// const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgAddCat`
-// const removeCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgRemoveCat`
-//JW
-const uploadItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/uploadCategoryItem`
-
-type Entry = { category: string; name: string; highLimit: number; lowLimit: number }
-const blank = { category: "", name: "", highLimit: "", lowLimit: "" } //end JW
-
-
+const uploadItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/orgUploadCatItem`
+type Entry = {
+  category: string
+  name: string
+  highLimit: number
+  lowLimit: number
+}
+const blank = { category: "", name: "", highLimit: "", lowLimit: "" }
 
 interface OrgCategoryItem {
   item_id: number
@@ -39,6 +34,7 @@ export default function CatItemsDisplay() {
   const [category, setCategory] = useState<OrgCategory[]>([])
   const [categoryItems, setCategoryItems] = useState<OrgCategoryItem[]>([])
   const [selected, setSelected] = useState<number | undefined>(undefined)
+  const [showUpload, setShowUpload] = useState<boolean>(false)
 
   useEffect(() => {
     const fetchCat = async () => {
@@ -100,8 +96,6 @@ export default function CatItemsDisplay() {
   }
 
   //JW Code
-
-  const [form, setForm] = useState(blank)
   const [entries, setEntries] = useState<Entry[]>([])
   const [message, setMessage] = useState("")
 
@@ -134,10 +128,19 @@ export default function CatItemsDisplay() {
 
           if (!category || !name) {
             errors.push(`Line ${line}: Missing category or name.`)
-          } else if (!lowRaw || !highRaw || isNaN(lowLimit) || isNaN(highLimit) || lowLimit < 0 || highLimit < 0) {
+          } else if (
+            !lowRaw ||
+            !highRaw ||
+            isNaN(lowLimit) ||
+            isNaN(highLimit) ||
+            lowLimit < 0 ||
+            highLimit < 0
+          ) {
             errors.push(`Line ${line}: Invalid price values.`)
           } else if (lowLimit > highLimit) {
-            errors.push(`Line ${line}: Low price cannot be greater than high price.`)
+            errors.push(
+              `Line ${line}: Low price cannot be greater than high price.`,
+            )
           } else {
             rows.push({ category, name, lowLimit, highLimit })
           }
@@ -149,7 +152,9 @@ export default function CatItemsDisplay() {
         }
 
         setEntries((prev) => [...prev, ...rows])
-        setMessage(`Added ${rows.length} items from CSV. Click Upload to save them.`)
+        setMessage(
+          `Added ${rows.length} items from CSV. Click Upload to save them.`,
+        )
       },
     })
 
@@ -165,7 +170,10 @@ export default function CatItemsDisplay() {
       const { tokens } = await fetchAuthSession()
       const res = await fetch(uploadItemsAPI, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": tokens?.idToken?.toString() ?? "" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: tokens?.idToken?.toString() ?? "",
+        },
         body: JSON.stringify({ items: entries }),
       })
       const body = await res.json()
@@ -176,7 +184,7 @@ export default function CatItemsDisplay() {
       } else {
         setMessage(body.error)
       }
-    }catch (e) {
+    } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e))
     }
   } // end JW code
@@ -200,6 +208,49 @@ export default function CatItemsDisplay() {
     </tr>
   ))
 
+  const uploadModal = (
+    <Modal
+      show={showUpload}
+      onHide={() => setShowUpload(false)}
+      centered
+      scrollable
+    >
+      <Modal.Header closeButton>
+        <Modal.Title>Upload Category Items</Modal.Title>
+      </Modal.Header>
+
+      <Modal.Body>
+        <Form.Control
+          type="file"
+          accept=".csv"
+          onChange={handleCsv}
+          className="mb-2"
+        />
+        <ul>
+          {entries.map((e, i) => (
+            <li key={i}>
+              {e.category}, {e.name}, high {e.highLimit}, low {e.lowLimit}
+            </li>
+          ))}
+        </ul>
+        <p>{message}</p>
+      </Modal.Body>
+
+      <Modal.Footer>
+        <Button
+          variant="outline-secondary"
+          onClick={() => {
+            setEntries([])
+            setMessage("")
+          }}
+        >
+          Clear
+        </Button>
+        <Button onClick={upload}>Upload</Button>
+      </Modal.Footer>
+    </Modal>
+  )
+
   return (
     <>
       <Row>
@@ -207,30 +258,9 @@ export default function CatItemsDisplay() {
           <CategoryForm handleChange={handleChange} category={category} />
         </Col>
         <Col xs="auto">
-          {/* JW */}
-          <Form.Control
-            type="file"
-            accept=".csv"
-            onChange={handleCsv}
-            className="mb-2"
-          />
-          {/* <input type ="file" accept=".csv" onChange={handleCsv} /> */}
-          <Button 
-            onClick={upload}
-            className="mb-2"> 
-            Upload Category Items 
+          <Button onClick={() => setShowUpload(true)} className="mb-2">
+            Upload Category Items
           </Button>
-          <ul>
-            {entries.map((e, i) => (
-              <li key={i}>{e.category}, {e.name}, high {e.highLimit}, low {e.lowLimit}</li>
-            ))}
-          </ul>
-          {/* <button onClick={upload}>Upload</button> */}
-          <p>{message}</p>
-          <Button variant="outline-secondary" onClick={() => { setEntries([]); setMessage("") }}>
-          Clear 
-          </Button>
-          {/* JW */}
         </Col>
       </Row>
       {selected ? (
@@ -252,6 +282,7 @@ export default function CatItemsDisplay() {
       ) : (
         "Select a category to view items"
       )}
+      {uploadModal}
     </>
   )
 }
