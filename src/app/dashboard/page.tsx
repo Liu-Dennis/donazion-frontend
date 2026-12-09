@@ -63,21 +63,11 @@ export default function Dashboard() {
         const { tokens } = await fetchAuthSession()
         const idToken = tokens?.idToken?.toString()
         const accessToken = tokens?.accessToken?.toString()
-
         if(!idToken) throw new Error("No ID token in session")        
-        
         if (!accessToken) throw new Error("No token in session")
-        
-        //Testing stuff, should probably be deleted for security reasons
-        //TODO
-        console.log('ID token:', idToken)
-        console.log('Access token:', accessToken)
 
-
-        
         const userId = tokens?.idToken?.payload.sub as string
-        console.log("to manually create thing with given user id:", userId)
-        //const userId = "aa"
+        //console.log("to manually create thing with given user id:", userId)
         const res = await fetch(showDashAPI, {
           method: "POST",
           headers: {
@@ -86,13 +76,30 @@ export default function Dashboard() {
           body: JSON.stringify( {authCode: idToken, userId} )
         })
 
-        const body = await res.json()
+        let body = await res.json()
 
         if(res.status == 400){
           throw new Error(body.error ?? "Invalid Authentication")
         }
         if(!res.ok){
           throw new Error('API Error ${res.status}: ${JSON.stringify(body)}')
+        }
+
+        //this peice of code is dedicated to adding new categories that do not have any instances, but do have wishlist items
+        //I didn't want to figure out how to do it with 1 sql query, so it is like this 
+        for(let i = 0; i< body.categoryWishlists.length; i++){
+          let exists = body.categoryInfo.find((cat: CategoryInfo) => 
+            cat.cat_name == body.categoryWishlists[i].cat_name,
+          )
+          if(exists == undefined){
+            console.log("category with wishlist items but not instasnces exists")
+            const newCat: CategoryInfo = {
+              cat_name: body.categoryWishlists[i].cat_name,
+              cat_itemCount: 0,
+              cat_totalValue: "0"
+            }
+            body.categoryInfo.push(newCat) 
+          }
         }
         setData(body as DashboardData)
       } catch (e) {
