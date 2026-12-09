@@ -5,15 +5,11 @@ import { redirect, useRouter } from "next/navigation"
 import { fetchAuthSession } from 'aws-amplify/auth'
 import { useState, useEffect } from "react"
 import Link from 'next/link'
-
-type Entry = { category: string; name: string; highLimit: number; lowLimit: number }
-
-const blank = { category: "", name: "", highLimit: "", lowLimit: "" }
-
-//const [isDeleteOpen, setDeleteOpen] = useState(false)
+import Table from "react-bootstrap/Table"
+import Button from 'react-bootstrap/Button'
+import Alert from 'react-bootstrap/Alert'
 
 const showDashAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcShowDash`
-const addCatAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/addCat`
 const dcDelete = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/dcDelete`
 
 type CategoryInfo = {
@@ -150,37 +146,50 @@ export default function Dashboard() {
 
   return (
     <div>
-      <p>Welcome {user?.signInDetails?.loginId}</p>
-      <li><Link href="/dashboard/dc_listinventory">show my inventory</Link></li>
-      <Link href="/logout">Sign out</Link>
-
+      <h1>Welcome {user?.signInDetails?.loginId}</h1>
       <div>
-        <p>Dashboard Information</p>
-        {error && <p style={{ color: "red" }}>Error: {error}</p>}
+        <h2>Dashboard Information</h2>
+        {error && <Alert variant='danger'>Error: {error}</Alert>}
 
         {data && (
           <>
-            <p>Grand items($): {data.grandItems}</p>
-            <p>Grand value($): {data.grandValue}</p>
+            <Alert variant='light'>Grand number of items: {data.grandItems}</Alert>
+            <Alert variant='light'>Grand value($): {data.grandValue}</Alert>
             <ul>
-              {
-                 data.categoryInfo.map((c, index) => (
-                  <p key = {c.cat_name}>
-                    {c.cat_name}: {c.cat_itemCount} different items, 
-                    total Value of ${(c.cat_totalValue) ? c.cat_totalValue : 0}, 
-                    {data.categoryWishlists[index].cat_wishlistCount} wishlisted items
-                  </p>
-              ))}
+              <Table>
+                <thead>
+                        <tr>
+                            <th>Category Name</th>
+                            <th>Total Value($)</th>
+                            <th># of Different Item Types</th>
+                            <th># of Wishlisted Items</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                      {
+                        data.categoryInfo.map((c, index) => (
+                          <tr key={index}>
+                            <td>{c.cat_name}</td>
+                            <td>{c.cat_totalValue}</td>
+                            <td>{c.cat_itemCount}</td>
+                            <td>{data.categoryWishlists[index].cat_wishlistCount}</td>
+                          </tr>
+                        ))
+                      }
+                    </tbody>
+              </Table>
             </ul>
           </>
         )}
       </div>
+      <h2>Manage Donation Center</h2>
+      <p><li><Button href="/dashboard/dc_listinventory">Go To My Inventory</Button></li>
+      <li><Button href="/logout">Sign out</Button></li></p>
+
+      <h2>Delete Donation Center</h2>
       <div>
-        <p>Do Not Delete Unless Sure</p>
-        <button onClick={() => (deleteDC)} style={{color:'black', backgroundColor:'red',}}>DELETE</button>
-        <div id = "Delete Confirmation">
-          
-        </div>
+        <Alert variant="danger">Do Not Delete Unless Sure: <Button onClick={() => (deleteDC)} variant="danger">DELETE</Button></Alert>
+        
       </div>
     </div>
   );

@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation"
 import { fetchAuthSession } from 'aws-amplify/auth'
 import { useState, useEffect } from "react"
 import Link from 'next/link'
+import Table from "react-bootstrap/Table"
+import Button from 'react-bootstrap/Button'
 
 type InventoryInfo = {
     name: string;
@@ -106,13 +108,13 @@ export default function dc_listinventory() {
             {(data == null|| data.length == 0 ) && 
                 <div>
                     <p>The current offset and display count settings mean you are not getting any results, press below to reset them</p>
-                    <button onClick={resetPagination}>Reset</button>
+                    <Button onClick={resetPagination}>Reset</Button>
                 </div>
             }
         
             {data  && (
                 <>
-                <table>
+                <Table>
                     <thead>
                         <tr>
                             <th>Index</th>
@@ -135,12 +137,12 @@ export default function dc_listinventory() {
                         ))
                     }
                     </tbody>
-                </table>
+                </Table>
                 </>
             )}
-            <p><button onClick={decreasePagination}>Prev. Page</button>
-            <button onClick={increasePagination}>Next Page</button></p>
-            <li><Link href="/dashboard">Return to Dashboard</Link></li>
+            <p><Button onClick={decreasePagination}>Prev. Page</Button>
+            <Button onClick={increasePagination}>Next Page</Button></p>
+            <Button href="/dashboard">Return to Dashboard</Button>
         </div>
     )
 }
