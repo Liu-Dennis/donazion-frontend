@@ -105,30 +105,6 @@ export default function CatItemsDisplay() {
   const [entries, setEntries] = useState<Entry[]>([])
   const [message, setMessage] = useState("")
 
-  //helper function for addCategoryItem
-  // Bind an input to one field of the form
-  const field = (key: keyof typeof blank) => ({
-    value: form[key],
-    onChange: (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }),
-  })
-
-  //Helper function for addCategoryItem use case
-  //Interprets button input and sends API request
-  function add() {
-    const highLimit = Number(form.highLimit)
-    const lowLimit = Number(form.lowLimit)
-
-    // Only accept prices of 0 or more (blank fields count as 0 in Number(), so check them too)
-    if (form.highLimit === "" || form.lowLimit === "" || !(highLimit >= 0) || !(lowLimit >= 0)) {
-      setMessage("Prices must be 0 or more.")
-      return
-    }
-
-    setEntries([...entries, { ...form, highLimit, lowLimit }])
-    setForm(blank)
-    setMessage("")
-  }
-
   function handleCsv(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
