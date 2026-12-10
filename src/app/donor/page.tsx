@@ -58,6 +58,7 @@ export default function donorDashboard() {
     const [wldata, setWLData] = useState<donationCenterInfo[] | null>(null)
     const [wlerror, setWLError] = useState<string | null>(null)
 
+    const [wishlistDC, setwishlistDC] = useState<string | null>(null)
     const [wlIdata, setwlIData] = useState<wishlistItem[] | null>(null)
     const [wlIerror, setwlIError] = useState<string | null>(null)
 
@@ -85,14 +86,6 @@ export default function donorDashboard() {
             console.log(donationcenter_id)
         }
         let dc_idreally: string | undefined
-
-        if(dcdata){
-            dc_idreally = dcdata.find((c) => donationcenter_id == c.dc_name)?.dc_id
-        }
-        if(!dc_idreally){
-dc_idreally = ""
-        }
-        showWishlist(dc_idreally)
         model.boxes.push(new Box(model.incBid(), donationcenter_id))
         setRedraw(redraw+1)
         //testing note, aa and ab are basically the only oens that are populated right now
@@ -334,6 +327,7 @@ dc_idreally = ""
                                 <td>{item.dc_latitude}</td>
                                 <td>{item.dc_longitude}</td>
                                 <td><Button className="button" onClick= {() => createBox(item.dc_name)}>Create Box</Button></td>
+                                <td><Button className="button" onClick= {() => {showWishlist(item.dc_id), setwishlistDC(item.dc_name)}}>See Wishlist</Button></td>
                             </tr>
                         ))
                     }
@@ -382,6 +376,7 @@ dc_idreally = ""
                                 <td>{item.dc_latitude}</td>
                                 <td>{item.dc_longitude}</td>
                                 <td><Button className="button" onClick= {() => createBox(item.dc_name)}>Create Box</Button></td>
+                                <td><Button className="button" onClick= {() => {showWishlist(item.dc_id), setwishlistDC(item.dc_name)}}>See Wishlist</Button></td>
                             </tr>
                         ))
                      }
@@ -399,6 +394,16 @@ dc_idreally = ""
                 <input id = "donationcenter_id" type="string" placeholder="Donation Center Name"></input>
                 <Button className="button" onClick= {() => createBox()}>Create Box</Button>
                 <br></br>
+                {wlIdata && (
+                        <ul>
+                            <h3>{wishlistDC}'s Wishlist</h3>
+                            {wlIdata.map((c) => (
+                                <li key={c.item_id}>
+                                Name: {c.item_name}, Id: {c.item_id}, Low limit: {c.item_lowlimit}, High limit: {c.item_lowlimit}
+                                </li>
+                            ))}
+                        </ul>
+                )}
                 <ul>
                     {model.boxes.map((box, boxIndex) => (
                     <li key={box.box_id ?? boxIndex}>
@@ -411,15 +416,6 @@ dc_idreally = ""
                         <Button onClick={() => removeItem(box, item.uid)}> Remove? </Button>
                     </li>
                     ))}
-                    {wlIdata && (
-                        <ul>
-                            {wlIdata.map((c) => (
-                                <li key={c.item_id}>
-                                Name: {c.item_name}, Id: {c.item_id}, Low limit: {c.item_lowlimit}, High limit: {c.item_lowlimit}
-                                </li>
-                            ))}
-                        </ul>
-                        )}
                     <input id={`iid-${boxIndex}`} type="text" placeholder="Item ID" />
                     <input id={`value-${boxIndex}`} type="text" placeholder="Item Value" />
                     <Button onClick={() => addItem(box, boxIndex)}> Add Item </Button>
