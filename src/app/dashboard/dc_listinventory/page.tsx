@@ -143,6 +143,7 @@ export default function dc_listinventory() {
             <p><Button onClick={decreasePagination}>Prev. Page</Button>
             <Button onClick={increasePagination}>Next Page</Button></p>
             <Button href="/dashboard">Return to Dashboard</Button>
+            <Button href="/dashboard/dc_wishlist">Go To My Wishlist</Button>
         </div>
     )
 }
