@@ -8,19 +8,33 @@ import React from 'react'
 import { Box, Item, Model } from './box'
 import dynamic from 'next/dynamic'
 
-type donationCenterInfo = {
-    name: string;
-    streetAddress: string;
-    city: string;
-    state: string
-    zipcode: number;
-    latitude: number;
-    longitude: number;
+import Table from "react-bootstrap/Table"
+import Button from 'react-bootstrap/Button'
+import Alert from 'react-bootstrap/Alert'
+
+interface donationCenterInfo {
+  dc_name: string
+  dc_latitude: number
+  dc_longitude: number
+  dc_address: string
+  dc_city: string
+  dc_state: string
+  dc_zipcode: string
+  dc_id: string
+  orgo_id: string
+}
+
+interface wishlistItem{
+  item_name: string
+  item_id: number
+  item_lowlimit: number
+  item_highlimit: number
 }
 
 const listdonocenter = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorListDonationCenter`
 const searchWishlist = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorSearchWishlist`
 const donate = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donate`
+const showWishlistAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/showWishlist`
 
 /**-------------------------------------------------------
      * Mapping Helper functions
@@ -43,6 +57,10 @@ export default function donorDashboard() {
     //Data for searching for donation centers with wishlist
     const [wldata, setWLData] = useState<donationCenterInfo[] | null>(null)
     const [wlerror, setWLError] = useState<string | null>(null)
+
+    const [wishlistDC, setwishlistDC] = useState<string | null>(null)
+    const [wlIdata, setwlIData] = useState<wishlistItem[] | null>(null)
+    const [wlIerror, setwlIError] = useState<string | null>(null)
 
     const [displayCount, setDisplayCount] = useState(25)
     const [currentOffset, setCurrentOffset] = useState(0)
@@ -67,7 +85,7 @@ export default function donorDashboard() {
             donationcenter_id = dcName
             console.log(donationcenter_id)
         }
-        
+        let dc_idreally: string | undefined
         model.boxes.push(new Box(model.incBid(), donationcenter_id))
         setRedraw(redraw+1)
         //testing note, aa and ab are basically the only oens that are populated right now
@@ -214,7 +232,7 @@ export default function donorDashboard() {
 
     async function searchByWishlist() {
         const searchItemName = document.getElementById("searchitem_name") as HTMLInputElement
-        console.log("Searching: " + searchItemName)
+        console.log("Searching: " + searchItemName.value)
 
         try {
             const res = await fetch(searchWishlist, {
@@ -235,12 +253,33 @@ export default function donorDashboard() {
                 throw new Error (`API Error ${res.status}: ${JSON.stringify(body)}`)
             }
             setWLData(body.dcInfo as donationCenterInfo[])
+            //console.log(body.dcInfo)
         } catch (error){
             setWLError(error instanceof Error ? error.message : String(error))
         }
     }
-
+    /**
+     * Show Wishlist from Box's Doantion center 
+    */
+    const showWishlist = async (dc_id: string) => {
+        console.log("searching for dc_id: " + dc_id)
+          try{
+            const res = await fetch(showWishlistAPI, {
+              method: "POST",
+              headers: {
+              },
+              body: JSON.stringify({
+                "dc_id" : dc_id
+              })
+            })
     
+            if (!res.ok) throw new Error("Failed to fetch Wishlist")
+            const body = await res.json()
+            setwlIData(body.wishlistItems)
+          } catch (error){
+            console.log(error)
+          }
+        }
 
 
     return (
@@ -248,20 +287,20 @@ export default function donorDashboard() {
         <div>
             <div className = "column" style={{float: 'left', width: '50%',}}>
             <p>
-            <button  onClick={searchListSwap}>List Donation Centers</button>
-            <button  onClick={searchWishlistSwap}>Search Wishlists</button>
-            <button  onClick={searchMapSwap}>Map Donation Centers</button>
+            <Button  onClick={searchListSwap}>List Donation Centers</Button>
+            <Button  onClick={searchWishlistSwap}>Search Wishlists</Button>
+            <Button  onClick={searchMapSwap}>Map Donation Centers</Button>
             </p>
             {(swapWishlistList == 0) &&
             <div>
                 
                 <p>Search for Donation Centers on what they have wishlisted</p>
                 <input placeholder="Provide Item Name" id = "searchitem_name" type="string"></input>
-                <button onClick={searchByWishlist}>Search</button>
+                <Button onClick={searchByWishlist}>Search</Button>
             </div>}
             {(swapWishlistList == 0 && wldata != null) && 
             <div>
-                <table>
+                <Table>
                     <thead>
                         <tr>
                             <th>Index</th>
@@ -280,22 +319,23 @@ export default function donorDashboard() {
                         wldata.map((item, index) => (
                             <tr key = {index}>
                                 <td>{index+1}</td>
-                                <td>{item.name}</td>
-                                <td>{item.streetAddress}</td>
-                                <td>{item.city}</td>
-                                <td>{item.state}</td>
-                                <td>{item.zipcode}</td>
-                                <td>{item.latitude}</td>
-                                <td>{item.longitude}</td>
-                                <td><button className="button" onClick= {() => createBox(item.name)}>Create Box</button></td>
+                                <td>{item.dc_name}</td>
+                                <td>{item.dc_address}</td>
+                                <td>{item.dc_city}</td>
+                                <td>{item.dc_state}</td>
+                                <td>{item.dc_zipcode}</td>
+                                <td>{item.dc_latitude}</td>
+                                <td>{item.dc_longitude}</td>
+                                <td><Button className="button" onClick= {() => createBox(item.dc_name)}>Create Box</Button></td>
+                                <td><Button className="button" onClick= {() => {showWishlist(item.dc_id), setwishlistDC(item.dc_name)}}>See Wishlist</Button></td>
                             </tr>
                         ))
                     }
-                    {(!swapWishlistList &&  (((wldata )== null) || (wldata.length == 0))) && 
+                    </tbody>
+                </Table>
+                {(!swapWishlistList &&  (((wldata )== null) || (wldata.length == 0))) && 
                     <p>No results to display</p>
                     }
-                    </tbody>
-                </table>
                 </div>
             }
             {(swapWishlistList == 1 && dcdata != null) && 
@@ -306,10 +346,10 @@ export default function donorDashboard() {
                 {(dcdata == null|| dcdata.length == 0 ) && 
                     <div>
                         <p>The current offset and display count settings mean you are not getting any results, press below to reset them</p>
-                        <button onClick={resetPagination}>Reset</button>
+                        <Button onClick={resetPagination}>Reset</Button>
                     </div>
                 }
-                <table>
+                <Table>
                     <thead>
                         <tr>
                             <th>Index</th>
@@ -328,21 +368,22 @@ export default function donorDashboard() {
                         dcdata.map((item, index) => (
                             <tr key = {index}>
                                 <td>{index+1}</td>
-                                <td>{item.name}</td>
-                                <td>{item.streetAddress}</td>
-                                <td>{item.city}</td>
-                                <td>{item.state}</td>
-                                <td>{item.zipcode}</td>
-                                <td>{item.latitude}</td>
-                                <td>{item.longitude}</td>
-                                <td><button className="button" onClick= {() => createBox(item.name)}>Create Box</button></td>
+                                <td>{item.dc_name}</td>
+                                <td>{item.dc_address}</td>
+                                <td>{item.dc_city}</td>
+                                <td>{item.dc_state}</td>
+                                <td>{item.dc_zipcode}</td>
+                                <td>{item.dc_latitude}</td>
+                                <td>{item.dc_longitude}</td>
+                                <td><Button className="button" onClick= {() => createBox(item.dc_name)}>Create Box</Button></td>
+                                <td><Button className="button" onClick= {() => {showWishlist(item.dc_id), setwishlistDC(item.dc_name)}}>See Wishlist</Button></td>
                             </tr>
                         ))
                      }
                     </tbody>
-                </table>
-                <p><button onClick={decreasePagination}>Prev. Page</button>
-                <button onClick={increasePagination}>Next Page</button></p>    
+                </Table>
+                <p><Button onClick={decreasePagination}>Prev. Page</Button>
+                <Button onClick={increasePagination}>Next Page</Button></p>    
             </div>
             }
             {(swapWishlistList == 2) &&
@@ -351,25 +392,50 @@ export default function donorDashboard() {
             <div>
                 <p>Or enter a valid Donation Center Name</p>
                 <input id = "donationcenter_id" type="string" placeholder="Donation Center Name"></input>
-                <button className="button" onClick= {() => createBox()}>Create Box</button>
+                <Button className="button" onClick= {() => createBox()}>Create Box</Button>
                 <br></br>
+                {wlIdata && (
+                        <ul>
+                            <h3>{wishlistDC}'s Wishlist</h3>
+                             <Table>
+                                <thead>
+                                    <tr>
+                                        <th>Name:</th>
+                                        <th>Item ID:</th>
+                                        <th>Low Value Limit($):</th>
+                                        <th>High Value Limit($):</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {wlIdata.map((c) => (
+                                    <tr key = {c.item_id}>
+                                        <td>{c.item_name}</td>
+                                        <td>{c.item_id}</td>
+                                        <td>{c.item_lowlimit}</td>
+                                        <td>{c.item_lowlimit}</td>
+                                    </tr>
+                                    ))}
+                            </tbody>
+                            </Table>
+                        </ul>
+                )}
                 <ul>
                     {model.boxes.map((box, boxIndex) => (
                     <li key={box.box_id ?? boxIndex}>
                         Box: {boxIndex + 1} Sending to Donation Center: {box.dc_id} &nbsp;
-                        <button onClick ={() => removeBox(model, box.box_id)}> Remove? </button>
+                        <Button onClick ={() => removeBox(model, box.box_id)}> Remove? </Button>
                     <ul>
                         {box.item?.map((item) => (
                     <li key={item.uid}>
                         Item: {item.item_id} Value: ${item.item_value} &nbsp; 
-                        <button onClick={() => removeItem(box, item.uid)}> Remove? </button>
+                        <Button onClick={() => removeItem(box, item.uid)}> Remove? </Button>
                     </li>
                     ))}
                     <input id={`iid-${boxIndex}`} type="text" placeholder="Item ID" />
                     <input id={`value-${boxIndex}`} type="text" placeholder="Item Value" />
-                    <button onClick={() => addItem(box, boxIndex)}> Add Item </button>
+                    <Button onClick={() => addItem(box, boxIndex)}> Add Item </Button>
                     <br></br>
-                    <button onClick={() => sendBox(box, boxIndex)}> Send Box to Donation Center </button>
+                    <Button onClick={() => sendBox(box, boxIndex)}> Send Box to Donation Center </Button>
                 </ul>
             </li>
             ))}
@@ -386,14 +452,6 @@ export default function donorDashboard() {
                         : <p>The receipt PDF could not be generated.</p>}
                 </div>
             )}
-
-            {(dcdata != null) &&
-                <div>
-                    {/* existing donation center table */}
-                </div>
-            }
-
-            {/* existing "Or enter a valid Donation Center Name" section and box list */}
             </div>
 
             
