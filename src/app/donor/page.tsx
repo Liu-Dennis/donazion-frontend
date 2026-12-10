@@ -98,7 +98,7 @@ export default function donorDashboard() {
     const addItem = (box: Box, boxIndex: number, selectedItem: item) => {
         const valInput = document.getElementById(`value-${boxIndex}`) as HTMLInputElement
         const val = Number(valInput.value)
-        if (valInput.value === "" || Number.isNaN(val) || selectedItem.item_id < 0 || selectedItem.item_name === null) {
+        if (valInput.value === "" || Number.isNaN(val) || val < 1 || selectedItem.item_id < 0 || selectedItem.item_name === null) {
             return false
         }
         (box.item ??= []).push(new Item(box.incUid(), selectedItem.item_id, val, selectedItem.item_name))
@@ -406,7 +406,7 @@ export default function donorDashboard() {
                         <option key={c.dc_name} value={c.dc_name}>{c.dc_name}</option>
                     )))}
                 </select>
-                <button className="button" onClick= {() => createBox(dc_name)}>Create Box</button>
+                <button disabled={!dc_name}className="button" onClick= {() => createBox(dc_name)}>Create Box</button>
                 <br></br>
                 <ul>
                     {model.boxes.map((box, boxIndex) => (
