@@ -3,7 +3,7 @@
 import { useAuthenticator } from "@aws-amplify/ui-react"
 import { redirect, useRouter } from "next/navigation"
 import { fetchAuthSession } from 'aws-amplify/auth'
-import { useState, useEffect } from "react"
+import { useState, useEffect, use } from "react"
 import React from 'react'
 import { Box, Item, Model } from './box'
 import dynamic from 'next/dynamic'
@@ -18,6 +18,17 @@ type donationCenterInfo = {
     longitude: number;
 }
 
+interface item {
+    item_name: string
+    item_id: number
+}
+
+interface dc {
+    dc_name: string
+}
+
+const pullDCNameAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/pullDCName`
+const pullItemNameAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/pullItemName`
 const listdonocenter = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorListDonationCenter`
 const searchWishlist = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donorSearchWishlist`
 const donate = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/donate`
@@ -35,6 +46,14 @@ export default function donorDashboard() {
 
     const[model, setBox] = React.useState(new Model())
     const[redraw, setRedraw] = React.useState(0)
+
+    const [nameData, setData2] = useState<item[]>([])
+    const [selectedItem, setSelectItem] = useState<item | null>(null)
+
+    const [dcData, setData3] = useState<dc[]>([])
+    const [dc_name, setName] = useState("")
+
+    const [itemName, setItemName] = useState("")
 
     //Data for the generic list donation centers
     const [dcdata, setData] = useState<donationCenterInfo[] | null>(null)
@@ -57,18 +76,8 @@ export default function donorDashboard() {
         pdfUrl: string | null
     } | null>(null)
 
-    const createBox = (dcName?: string) => {
-        let donationcenter_id
-        if(dcName === undefined){
-            donationcenter_id = document.getElementById("donationcenter_id") as HTMLInputElement
-            donationcenter_id = donationcenter_id.value
-            console.log(donationcenter_id)
-        } else {
-            donationcenter_id = dcName
-            console.log(donationcenter_id)
-        }
-        
-        model.boxes.push(new Box(model.incBid(), donationcenter_id))
+    const createBox = (dcName: string) => {
+        model.boxes.push(new Box(model.incBid(), dcName))
         setRedraw(redraw+1)
         //testing note, aa and ab are basically the only oens that are populated right now
         return 1;
@@ -86,17 +95,13 @@ export default function donorDashboard() {
         return x
     }
 
-    const addItem = (box: Box, boxIndex: number) => {
-        const idInput = document.getElementById(`iid-${boxIndex}`) as HTMLInputElement
+    const addItem = (box: Box, boxIndex: number, selectedItem: item) => {
         const valInput = document.getElementById(`value-${boxIndex}`) as HTMLInputElement
-
-        const id = Number(idInput.value)
         const val = Number(valInput.value)
-        if (idInput.value === "" || valInput.value === "" || Number.isNaN(id) || Number.isNaN(val)) {
+        if (valInput.value === "" || Number.isNaN(val) || selectedItem.item_id < 0 || selectedItem.item_name === null) {
             return false
         }
-        (box.item ??= []).push(new Item(box.incUid(), id, val))
-        idInput.value = ""
+        (box.item ??= []).push(new Item(box.incUid(), selectedItem.item_id, val, selectedItem.item_name))
         valInput.value = ""
         setRedraw(redraw + 1)
         return true
@@ -212,9 +217,48 @@ export default function donorDashboard() {
         setSwapWishlistList(2)
     }
 
-    async function searchByWishlist() {
-        const searchItemName = document.getElementById("searchitem_name") as HTMLInputElement
-        console.log("Searching: " + searchItemName)
+    const pullNames = () => {
+        const names = async () => {
+            try {
+                const res = await fetch(pullItemNameAPI)
+                const body = await res.json()
+                setData2(body.items ?? [])
+                return true
+            } catch (error) {
+                console.log(error)
+                return false
+            }
+        }
+        names()
+    }
+
+    const pullDCs = () => {
+        const dcs = async () => {
+            try {
+                const res = await fetch(pullDCNameAPI)
+                const body = await res.json()
+                setData3(body.dcs ?? [])
+                return true
+            } catch (error) {
+                console.log(error)
+                return false
+            }
+        }
+        dcs()
+    }
+
+    useEffect(() =>{
+      const fetchData = async() => {
+        pullNames()
+        pullDCs()
+      }
+      fetchData()
+    }, [])
+
+    async function searchByWishlist( itemName: string) {
+        if (itemName === "`~<>/.$#!")
+            return false
+        console.log("Searching: " + itemName)
 
         try {
             const res = await fetch(searchWishlist, {
@@ -222,7 +266,7 @@ export default function donorDashboard() {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({itemName: searchItemName.value})
+                body: JSON.stringify({itemName: itemName})
             })
 
             const body = await res.json()
@@ -254,10 +298,13 @@ export default function donorDashboard() {
             </p>
             {(swapWishlistList == 0) &&
             <div>
-                
                 <p>Search for Donation Centers on what they have wishlisted</p>
-                <input placeholder="Provide Item Name" id = "searchitem_name" type="string"></input>
-                <button onClick={searchByWishlist}>Search</button>
+                <select name="item_name" id="item_select" value={itemName} onChange={(e) => setItemName(e.target.value)}>
+                <option value="">Select an Item</option>
+                        {nameData && (nameData.map((c) => (
+                            <option key={c.item_id} value={c.item_name}>{c.item_name}</option>
+                        )))}</select>
+                <button disabled={!itemName} onClick={() => searchByWishlist(itemName)}>Search</button>
             </div>}
             {(swapWishlistList == 0 && wldata != null) && 
             <div>
@@ -292,7 +339,9 @@ export default function donorDashboard() {
                         ))
                     }
                     {(!swapWishlistList &&  (((wldata )== null) || (wldata.length == 0))) && 
-                    <p>No results to display</p>
+                    <tr>
+                        <td>No results to display</td>
+                    </tr>
                     }
                     </tbody>
                 </table>
@@ -349,9 +398,15 @@ export default function donorDashboard() {
                 <Map onCreateBox={createBox}/>
             }
             <div>
-                <p>Or enter a valid Donation Center Name</p>
-                <input id = "donationcenter_id" type="string" placeholder="Donation Center Name"></input>
-                <button className="button" onClick= {() => createBox()}>Create Box</button>
+                <br></br>
+                <p>Or select a valid Donation Center</p>
+                <select name="dc_name" id="dc_name" value={dc_name} onChange={(e) => setName(e.target.value)}>
+                    <option value="~">Select an Donation Center</option>
+                    {dcData && (dcData.map((c) => (
+                        <option key={c.dc_name} value={c.dc_name}>{c.dc_name}</option>
+                    )))}
+                </select>
+                <button className="button" onClick= {() => createBox(dc_name)}>Create Box</button>
                 <br></br>
                 <ul>
                     {model.boxes.map((box, boxIndex) => (
@@ -361,13 +416,21 @@ export default function donorDashboard() {
                     <ul>
                         {box.item?.map((item) => (
                     <li key={item.uid}>
-                        Item: {item.item_id} Value: ${item.item_value} &nbsp; 
+                        Item: {item.name} Value: ${item.item_value} &nbsp; 
                         <button onClick={() => removeItem(box, item.uid)}> Remove? </button>
                     </li>
                     ))}
-                    <input id={`iid-${boxIndex}`} type="text" placeholder="Item ID" />
+                    <select 
+                    name="item_name" 
+                    id="item_select" 
+                    value={selectedItem ? JSON.stringify(selectedItem): ""} 
+                    onChange={(e) => setSelectItem(e.target.value ? (JSON.parse(e.target.value) as item) : null)}>
+                        <option value="">Select an Item</option>
+                        {nameData && (nameData.map((c) => (
+                            <option key={c.item_id} value={JSON.stringify(c)}>{c.item_name}</option>
+                        )))}</select>
                     <input id={`value-${boxIndex}`} type="text" placeholder="Item Value" />
-                    <button onClick={() => addItem(box, boxIndex)}> Add Item </button>
+                    <button disabled={!selectedItem} onClick={() => addItem(box, boxIndex, selectedItem!)}> Add Item </button>
                     <br></br>
                     <button onClick={() => sendBox(box, boxIndex)}> Send Box to Donation Center </button>
                 </ul>
