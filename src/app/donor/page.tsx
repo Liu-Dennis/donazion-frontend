@@ -397,11 +397,26 @@ export default function donorDashboard() {
                 {wlIdata && (
                         <ul>
                             <h3>{wishlistDC}'s Wishlist</h3>
-                            {wlIdata.map((c) => (
-                                <li key={c.item_id}>
-                                Name: {c.item_name}, Id: {c.item_id}, Low limit: {c.item_lowlimit}, High limit: {c.item_lowlimit}
-                                </li>
-                            ))}
+                             <Table>
+                                <thead>
+                                    <tr>
+                                        <th>Name:</th>
+                                        <th>Item ID:</th>
+                                        <th>Low Value Limit($):</th>
+                                        <th>High Value Limit($):</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {wlIdata.map((c) => (
+                                    <tr key = {c.item_id}>
+                                        <td>{c.item_name}</td>
+                                        <td>{c.item_id}</td>
+                                        <td>{c.item_lowlimit}</td>
+                                        <td>{c.item_lowlimit}</td>
+                                    </tr>
+                                    ))}
+                            </tbody>
+                            </Table>
                         </ul>
                 )}
                 <ul>
