@@ -88,7 +88,7 @@ export default function Dashboard() {
             cat.cat_name == body.categoryWishlists[i].cat_name,
           )
           if(exists == undefined){
-            console.log("category with wishlist items but not instasnces exists")
+            //console.log("category with wishlist items but not instasnces exists:" + body.categoryWishlists[i].cat_name)
             const newCat: CategoryInfo = {
               cat_name: body.categoryWishlists[i].cat_name,
               cat_itemCount: 0,
@@ -183,8 +183,9 @@ export default function Dashboard() {
         )}
       </div>
       <h2>Manage Donation Center</h2>
-      <p><li><Button href="/dashboard/dc_listinventory">Go To My Inventory</Button></li>
-      <li><Button href="/logout">Sign out</Button></li></p>
+      <li><Button href="/dashboard/dc_listinventory">Go To My Inventory</Button></li>
+      <li><Button href="/dashboard/dc_wishlist">Go To My Wishlist</Button></li>
+      <li><Button href="/logout">Sign out</Button></li>
 
       <h2>Delete Donation Center</h2>
       <div>
