@@ -10,19 +10,10 @@ const showWishlistAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/showWishlist`
 const addWishlistAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/addWishlistItem`
 const removeWishlistAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/removeWishlistItem`
 
-//const [message, setMessage] = useState()
-
-
 interface wishlistItem {
     item_name: string
     item_id: number
 }
-
-type dashboard = {
-  array: wishlistItem[]
-}
-
-const blank = { name: ""}
 
 export default function Wishlist() {
     const router = useRouter()
@@ -41,7 +32,6 @@ export default function Wishlist() {
     }
 
     const [data, setData] = useState<wishlistItem[]> ([])
-    const [error, setError] = useState<string | null>(null)
 
 
     const showWishlist = async () => {
@@ -89,10 +79,8 @@ export default function Wishlist() {
           if(!idToken) throw new Error("No ID token in session")        
         
           if (!accessToken) throw new Error("No token in session")
-      
-          //john gets dc_id (very important)
-          const dc_id = tokens?.idToken?.payload.sub as string
 
+          const dc_id = tokens?.idToken?.payload.sub as string
           const name = document.getElementById("item_name") as HTMLInputElement
           const item_name = String(name.value)
 
@@ -106,14 +94,7 @@ export default function Wishlist() {
               "item_name" : item_name
             })
           })
-
-          const body = await res.json()
-
-          if(res.ok){
-            //setMessage("Item added!")
-          } else {
-            //setMessage(body.error)
-          }
+          await res.json()
         } catch (error){
           console.log(error)
         }
@@ -133,7 +114,6 @@ export default function Wishlist() {
         
           if (!accessToken) throw new Error("No token in session")
       
-          //john gets dc_id (very important)
           const dc_id = tokens?.idToken?.payload.sub as string
 
           const res = await fetch(removeWishlistAPI, {

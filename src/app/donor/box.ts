@@ -34,11 +34,13 @@ export class Item {
     uid : number
     item_id : number
     item_value : number
+    name: string
 
-    constructor(uid: number, item_id: number, item_value: number){
+    constructor(uid: number, item_id: number, item_value: number, item_name: string){
         this.uid = uid
         this.item_id = item_id
         this.item_value = item_value
+        this.name = item_name
     }
 }
 
