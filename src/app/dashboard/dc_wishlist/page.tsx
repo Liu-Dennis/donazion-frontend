@@ -9,10 +9,15 @@ import Link from 'next/link'
 const showWishlistAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/showWishlist`
 const addWishlistAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/addWishlistItem`
 const removeWishlistAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/removeWishlistItem`
+const pullNonWishlistedItemsAPI = `${process.env.NEXT_PUBLIC_AWS_ENDPOINT}/pullNonWishlistedItems`
 
 interface wishlistItem {
     item_name: string
     item_id: number
+}
+
+interface item {
+  item_name: string
 }
 
 export default function Wishlist() {
@@ -32,6 +37,35 @@ export default function Wishlist() {
     }
 
     const [data, setData] = useState<wishlistItem[]> ([])
+    const [items, setData2] = useState<item[]>([])
+    const [itemName, setName] = useState("")
+
+    const pullNames = async () => {
+      try {
+        const {tokens} = await fetchAuthSession()
+        const idToken = tokens?.idToken?.toString()
+        const accessToken = tokens?.accessToken?.toString()
+
+        if(!idToken) throw new Error("No ID token in session")         
+        if (!accessToken) throw new Error("No token in session")
+      
+        const dc_id = tokens?.idToken?.payload.sub as string
+        const res = await fetch(pullNonWishlistedItemsAPI, {
+          method: "POST",
+          headers: {
+            Authorization: idToken,
+          },
+          body: JSON.stringify({
+            "dc_id" : dc_id
+          })
+        })
+        if (!res.ok) throw new Error("Failed to fetch Wishlist")
+        const body = await res.json()
+        setData2(body.items)
+      } catch (error) {
+        console.log(error)
+      }
+    }
 
 
     const showWishlist = async () => {
@@ -65,11 +99,12 @@ export default function Wishlist() {
     useEffect(() =>{
       const fetchData = async() => {
         showWishlist()
+        pullNames()
       }
       fetchData()
     }, [])
 
-    const addItem = () => {
+    const addItem = (item_name: string) => {
       const adder = async () => {
         try{
           const { tokens } = await fetchAuthSession()
@@ -81,8 +116,6 @@ export default function Wishlist() {
           if (!accessToken) throw new Error("No token in session")
 
           const dc_id = tokens?.idToken?.payload.sub as string
-          const name = document.getElementById("item_name") as HTMLInputElement
-          const item_name = String(name.value)
 
           const res = await fetch(addWishlistAPI, {
             method: "POST",
@@ -159,8 +192,12 @@ export default function Wishlist() {
         </ul>
         )}
         <h2>Add item to wishlist</h2>
-        <input placeholder="Item name" id="item_name"/>
-        <button onClick={() => addItem()}>Add to Wishlist</button>
+        <select name="item_name" id="item_select" value={itemName} onChange={(e) => setName(e.target.value)}>
+          <option value="">Select an Item</option>
+            {items && (items.map((c) => (
+              <option key={c.item_name} value={c.item_name}>{c.item_name}</option>
+        )))}</select>
+        <button disabled={!itemName} onClick={() => addItem(itemName)}>Add</button>
         <p>Note: Wishlist items are not stored in the inventory, they are just a list of items you wish to have</p>
       </div>
     )

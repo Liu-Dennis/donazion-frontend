@@ -7,6 +7,7 @@ import Form from "react-bootstrap/Form"
 import Papa from "papaparse" //for Upload
 import type { ChangeEvent } from "react" //used by Upload
 import { ListCatAPI, ListCatItemsAPI, uploadItemsAPI, EditCatItemsAPI, removeCatItemAPI } from "./shared"
+import { refresh } from "next/cache"
 
 type Entry = {
   category: string
@@ -423,7 +424,7 @@ export default function CatItemsDisplay() {
     <>
       <Row>
         <Col>
-          <CategoryForm handleChange={handleChange} category={category} />
+          <CategoryForm handleChange={handleChange} category={category}/>
         </Col>
         <Col xs="auto">
           <Button onClick={() => setShowUpload(true)} className="mb-2">
@@ -431,7 +432,7 @@ export default function CatItemsDisplay() {
           </Button>
         </Col>
         <Col xs="auto">
-          <Button disabled={!selected} onClick={() => refresh()}>
+          <Button disabled={!selected} onClick={() => refresh}>
             Refresh
           </Button>
         </Col>
@@ -472,7 +473,7 @@ function CategoryForm({
   return (
     <>
       <Form.Select
-        onChange={(e) => handleChange(Number(e.target.value))}
+        onChange={(e) => handleChange(Number(e.target.value))} onClick={() => refresh()}
         defaultValue=""
         className="mb-2"
       >
