@@ -10,7 +10,6 @@ import dynamic from 'next/dynamic'
 
 import Table from "react-bootstrap/Table"
 import Button from 'react-bootstrap/Button'
-import Alert from 'react-bootstrap/Alert'
 
 interface donationCenterInfo {
   dc_name: string
@@ -84,7 +83,7 @@ export default function donorDashboard() {
     const [displayCount, setDisplayCount] = useState(25)
     const [currentOffset, setCurrentOffset] = useState(0)
 
-    const [swapWishlistList, setSwapWishlistList] = useState(0)
+    const [swapWishlistList, setSwapWishlistList] = useState(1)
 
     const [sendError, setSendError] = useState<string | null>(null)
     const [receipt, setReceipt] = useState<{
@@ -337,13 +336,13 @@ export default function donorDashboard() {
             </p>
             {(swapWishlistList == 0) &&
             <div>
-                <p>Search for Donation Centers on what they have wishlisted</p>
-                <select name="item_name" id="item_select" value={itemName} onChange={(e) => setItemName(e.target.value)}>
+                <p>Search to see if any Donation Centers have the Selected Item Wishlisted</p>
+                <select name="item_name" id="item_select" className="form-select" value={itemName} onChange={(e) => setItemName(e.target.value)}>
                 <option value="">Select an Item</option>
                         {nameData && (nameData.map((c) => (
                             <option key={c.item_id} value={c.item_name}>{c.item_name}</option>
                         )))}</select>
-                <button disabled={!itemName} onClick={() => searchByWishlist(itemName)}>Search</button>
+                <Button disabled={!itemName} onClick={() => searchByWishlist(itemName)}>Search</Button>
             </div>}
             {(swapWishlistList == 0 && wldata != null) && 
             <div>
@@ -438,14 +437,6 @@ export default function donorDashboard() {
             }
             <div>
                 <br></br>
-                <p>Or select a valid Donation Center</p>
-                <select name="dc_name" id="dc_name" value={dc_name} onChange={(e) => setName(e.target.value)}>
-                    <option value="~">Select an Donation Center</option>
-                    {dcData && (dcData.map((c) => (
-                        <option key={c.dc_name} value={c.dc_name}>{c.dc_name}</option>
-                    )))}
-                </select>
-                <button disabled={!dc_name}className="button" onClick= {() => createBox(dc_name)}>Create Box</button>
                 <br></br>
                 {wlIdata && (
                         <ul>
