@@ -24,7 +24,7 @@ export default function DCDisplay() {
 
   const [hasMore, setHasMore] = useState(false)
   const [page, setPage] = useState(0)
-  const PAGE_SIZE = 10
+  const PAGE_SIZE = 5
 
   useEffect(() => {
     const fetchContent = async () => {
