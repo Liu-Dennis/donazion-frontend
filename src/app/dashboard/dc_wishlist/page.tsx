@@ -81,7 +81,7 @@ export default function Wishlist() {
         const res = await fetch(showWishlistAPI, {
           method: "POST",
           headers: {
-            Authorization: idToken,
+            //Authorization: idToken,
           },
           body: JSON.stringify({
             "dc_id" : dc_id
