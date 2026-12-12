@@ -35,7 +35,7 @@ export default function dc_listinventory() {
     const [data, setData] = useState<InventoryInfo[] | null>(null)
     const [error, setError] = useState<string | null>(null)
 
-    const [displayCount, setDisplayCount] = useState(25)
+    const [displayCount, setDisplayCount] = useState(5)
     const [currentOffset, setCurrentOffset] = useState(0)
 
     const [redraw , setRedraw] = useState(0)
@@ -95,7 +95,7 @@ export default function dc_listinventory() {
       }
 
       async function resetPagination(){
-        setDisplayCount(25)
+        setDisplayCount(10)
         setCurrentOffset(0)
       }
 
