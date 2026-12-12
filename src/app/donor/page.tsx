@@ -456,7 +456,7 @@ export default function donorDashboard() {
                                         <td>{c.item_name}</td>
                                         <td>{c.item_id}</td>
                                         <td>{c.item_lowlimit}</td>
-                                        <td>{c.item_lowlimit}</td>
+                                        <td>{c.item_highlimit}</td>
                                     </tr>
                                     ))}
                             </tbody>
